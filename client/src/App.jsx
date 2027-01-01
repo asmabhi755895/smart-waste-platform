@@ -42,87 +42,14 @@ function Home(){const {user}=useAuth();return <><section className="hero"><span 
 function Feature({icon,title,text,to}){return <Link className="feature card" to={to}><span className="feature-icon">{icon}</span><h2>{title}</h2><p>{text}</p><b>Open feature →</b></Link>}
 
 function Disposal(){
-  const guideCategories = [
-    { name: "All", icon: "✦" },
-    { name: "Plastic", icon: "♻" },
-    { name: "Paper", icon: "📄" },
-    { name: "Metal", icon: "🥫" },
-    { name: "Glass", icon: "🍾" },
-    { name: "Electronic Waste", icon: "🔌" },
-    { name: "Furniture", icon: "🪑" },
-    { name: "Organic", icon: "🌱" },
-    { name: "Other", icon: "📦" }
-  ];
-  const [q,setQ]=useState("");
-  const [category,setCategory]=useState("All");
-  const [items,setItems]=useState([]);
-  const [selected,setSelected]=useState(null);
-  const [error,setError]=useState("");
-  const [loading,setLoading]=useState(true);
-
-  async function loadItems(search=q, selectedCategory=category){
-    setLoading(true);
-    try {
-      const params = new URLSearchParams();
-      if (search.trim()) params.set("q", search.trim());
-      if (selectedCategory !== "All") params.set("category", selectedCategory);
-      const d=await api(`/waste?${params.toString()}`);
-      setItems(d.items || []);
-      setSelected(current => current && (d.items || []).some(item => item._id === current._id) ? current : null);
-      setError("");
-    } catch(err) {
-      setError(err.message || "Could not load the disposal guides.");
-      setItems([]);
-    } finally { setLoading(false); }
-  }
-  useEffect(()=>{loadItems("", "All");},[]);
-
-  function chooseCategory(name){setCategory(name);setSelected(null);loadItems(q,name);}
-  function submitSearch(e){e.preventDefault();loadItems(q,category);}
-  function clearSearch(){setQ("");loadItems("",category);}
-  const categoryIcon = guideCategories.find(c=>c.name===selected?.category)?.icon || "♻";
-
-  return <section className="disposal-page">
-    <div className="disposal-hero">
-      <div className="disposal-hero-copy">
-        <span className="eyebrow">A SMALL CHANGE MAKES A BIG DIFFERENCE</span>
-        <h1>Not sure where it goes?<br/><em>Find the right way.</em></h1>
-        <p>Search everyday items to learn how to prepare, reuse and dispose of them responsibly.</p>
-        <form className="guide-search" onSubmit={submitSearch}>
-          <span aria-hidden="true">⌕</span>
-          <input value={q} onChange={e=>setQ(e.target.value)} placeholder="Try ‘plastic bottle’ or ‘old newspaper’" aria-label="Search waste items"/>
-          {q && <button type="button" className="search-clear" onClick={clearSearch}>Clear</button>}
-          <button type="submit">Find guide</button>
-        </form>
-      </div>
-      <div className="disposal-hero-art" aria-hidden="true"><div className="orbit orbit-one"></div><div className="orbit orbit-two"></div><div className="hero-leaf">♻</div><span className="floating-item item-bottle">♧</span><span className="floating-item item-paper">▤</span><span className="floating-item item-can">🥫</span></div>
-    </div>
-
-    <div className="guide-section-heading"><div><span className="eyebrow">EXPLORE BY MATERIAL</span><h2>What are you throwing away?</h2></div><span className="guide-count">{items.length} {items.length===1?"guide":"guides"} found</span></div>
-    <div className="category-chips" aria-label="Filter by waste category">
-      {guideCategories.map(c=><button key={c.name} type="button" className={`category-chip ${category===c.name?"selected":""}`} onClick={()=>chooseCategory(c.name)}><span>{c.icon}</span>{c.name}</button>)}
-    </div>
-
-    <div className="guide-layout">
-      <div className="guide-results">
-        <div className="guide-results-heading"><h3>{category==="All"?"Available guides":`${category} guides`}</h3><span>Choose an item to see its guide</span></div>
-        {loading ? <div className="guide-state">Loading disposal guides…</div> : error ? <div className="guide-state guide-error">{error}<button className="secondary" onClick={()=>loadItems()}>Try again</button></div> : items.length ? <div className="guide-item-grid">{items.map(item=><button type="button" key={item._id} onClick={()=>setSelected(item)} className={`guide-item ${selected?._id===item._id?"active":""}`}><span className="guide-item-icon">{guideCategories.find(c=>c.name===item.category)?.icon || "♻"}</span><span className="guide-item-copy"><b>{item.itemName}</b><small>{item.material} · {item.category}</small></span><span className="guide-item-arrow">›</span></button>)}</div> : <div className="guide-state"><span className="guide-state-icon">⌕</span><b>No matching guide found</b><p>Try another item name or choose a different material category.</p><button className="secondary" onClick={()=>{setQ("");setCategory("All");loadItems("","All");}}>Show all guides</button></div>}
-      </div>
-
-      <aside className="guide-detail-wrap">
-        {selected ? <article className="guide-detail">
-          <div className="guide-detail-top"><span className="guide-detail-icon">{categoryIcon}</span><span className="tag">{selected.category}</span></div>
-          <h2>{selected.itemName}</h2>
-          <p className="guide-material">Material: <b>{selected.material}</b></p>
-          <div className={`recycle-status ${selected.recyclable?"is-recyclable":"check-local"}`}><span>{selected.recyclable?"✓":"i"}</span><div><b>{selected.recyclable?"Generally recyclable":"Check local disposal options"}</b><small>{selected.recyclable?"Keep it clean and follow your local collection rules.":"Available facilities and accepted materials vary by location."}</small></div></div>
-          <InfoList title="How to dispose" items={selected.disposalSteps}/>
-          <InfoList title="Safety precautions" items={selected.precautions}/>
-          <InfoList title="Ideas to reuse" items={selected.reuseIdeas}/>
-          {selected.sellable && <div className="guide-sell-note"><b>This item may have resale value.</b><p>{selected.buyerType || "Check with a local scrap dealer or recycling centre."}</p><Link to="/sell-waste">Explore selling options →</Link></div>}
-          <p className="guide-disclaimer">Guidance is general. Follow local waste collection rules and contact your municipality for special disposal requirements.</p>
-        </article> : <div className="guide-detail-placeholder"><div className="placeholder-symbol">♻</div><h3>Your disposal guide</h3><p>Select an item from the list to see step-by-step disposal instructions, precautions and reuse ideas.</p><div className="placeholder-tip"><b>Quick tip</b><span>When possible, keep recyclable materials clean, dry and separated.</span></div></div>}
-      </aside>
-    </div>
+  const [q,setQ]=useState(""); const [items,setItems]=useState([]); const [selected,setSelected]=useState(null); const [error,setError]=useState("");
+  async function search(e){e?.preventDefault();try{const d=await api(`/waste?q=${encodeURIComponent(q)}`);setItems(d.items);setSelected(null);setError("");}catch(err){setError(err.message);}}
+  useEffect(()=>{search();},[]);
+  return <section><PageTitle title="Disposal Guide" subtitle="Find an item and learn how to handle it responsibly."/>
+    <form className="searchbar" onSubmit={search}><input value={q} onChange={e=>setQ(e.target.value)} placeholder="Search plastic bottle, newspaper, battery..."/><button>Search</button></form>
+    {error&&<p className="error">{error}</p>}
+    <div className="two-col"><div className="list">{items.map(i=><button className={`list-item ${selected?._id===i._id?"active":""}`} key={i._id} onClick={()=>setSelected(i)}><b>{i.itemName}</b><small>{i.category} · {i.material}</small></button>)}</div>
+    {selected?<div className="card detail"><span className="tag">{selected.category}</span><h2>{selected.itemName}</h2><p><b>Material:</b> {selected.material}</p><p><b>Recyclable:</b> {selected.recyclable?"Usually yes, subject to local collection rules":"Not generally / depends on local facilities"}</p><InfoList title="Disposal steps" items={selected.disposalSteps}/><InfoList title="Precautions" items={selected.precautions}/><InfoList title="Reuse ideas" items={selected.reuseIdeas}/></div>:<div className="card empty">Choose an item from the results to view its guide.</div>}</div>
   </section>;
 }
 function InfoList({title,items=[]}){return <div><h3>{title}</h3>{items.length?<ul>{items.map((x,i)=><li key={i}>{x}</li>)}</ul>:<p className="muted">No information added yet.</p>}</div>}
@@ -169,16 +96,118 @@ function ListingDetail(){
 }
 
 function MyListings(){
-  const {user}=useAuth();const [items,setItems]=useState([]),[selected,setSelected]=useState(null),[bids,setBids]=useState([]),[msg,setMsg]=useState("");
-  async function load(){try{const d=await api("/listings/mine");setItems(d.listings);}catch(e){setMsg(e.message);}}
+  const {user}=useAuth();
+  const [items,setItems]=useState([]),[selected,setSelected]=useState(null),[bids,setBids]=useState([]);
+  const [filter,setFilter]=useState("all"),[loading,setLoading]=useState(true),[bidsLoading,setBidsLoading]=useState(false);
+  const [creating,setCreating]=useState(false),[busyBid,setBusyBid]=useState(""),[busyStatus,setBusyStatus]=useState(false);
+  const [msg,setMsg]=useState(""),[error,setError]=useState(""),[conversationId,setConversationId]=useState("");
+
+  async function load(preferredId=null){
+    setLoading(true);setError("");
+    try{
+      const d=await api("/listings/mine");
+      const rows=d.listings||[];setItems(rows);
+      const next=rows.find(x=>x._id===preferredId)||rows.find(x=>x._id===selected?._id)||null;
+      setSelected(next);
+      if(next) await loadBids(next);
+      else {setBids([]);setConversationId("");}
+    }catch(e){setError(e.message||"Unable to load your listings.");}
+    finally{setLoading(false);}
+  }
+  async function loadBids(listing){
+    if(!listing){setBids([]);return;}
+    setBidsLoading(true);setError("");
+    try{
+      const d=await api(`/listings/${listing._id}/bids`);setBids(d.bids||[]);
+      if(listing.status==="accepted"){
+        const c=await api("/conversations");
+        const match=(c.conversations||[]).find(x=>String(x.listing?._id||x.listing)===String(listing._id));
+        setConversationId(match?._id||"");
+      }else setConversationId("");
+    }catch(e){setError(e.message||"Unable to load bids for this listing.");}
+    finally{setBidsLoading(false);}
+  }
   useEffect(()=>{load();},[]);
-  async function showBids(l){setSelected(l);try{const d=await api(`/listings/${l._id}/bids`);setBids(d.bids);}catch(e){setMsg(e.message);}}
-  async function accept(id){try{const d=await api(`/bids/${id}/accept`,{method:"POST"});setMsg("Bid accepted. Private chat is now available.");load();showBids(selected);}catch(e){setMsg(e.message);}}
-  async function create(e){e.preventDefault();const form=e.currentTarget;const f=new FormData(form);const rawItems=String(f.get("items")||"");f.set("items",JSON.stringify(rawItems.split(",").map(x=>x.trim()).filter(Boolean)));try{await api("/listings",{method:"POST",body:f});form.reset();setMsg("Listing created.");load();}catch(err){setMsg(err.message);}}
+  async function selectListing(listing){setSelected(listing);setMsg("");await loadBids(listing);}
+  async function accept(bidId){
+    if(!selected||busyBid)return;
+    setBusyBid(bidId);setError("");setMsg("");
+    try{
+      const d=await api(`/bids/${bidId}/accept`,{method:"POST"});
+      setMsg("Bid accepted. The other pending bids have been closed.");
+      setConversationId(d.conversation?._id||"");
+      await load(selected._id);
+      if(d.conversation?._id)setConversationId(d.conversation._id);
+    }catch(e){setError(e.message||"Could not accept this bid.");}
+    finally{setBusyBid("");}
+  }
+  async function updateStatus(status){
+    if(!selected||busyStatus)return;
+    const promptText=status==="cancelled"?"Cancel this listing? Buyers will no longer be able to bid.":"Mark this listing as completed?";
+    if(!window.confirm(promptText))return;
+    setBusyStatus(true);setError("");setMsg("");
+    try{
+      await api(`/listings/${selected._id}/status`,{method:"PATCH",body:JSON.stringify({status})});
+      setMsg(status==="cancelled"?"Listing cancelled.":"Listing marked as completed.");
+      await load(selected._id);
+    }catch(e){setError(e.message||"Unable to update listing status.");}
+    finally{setBusyStatus(false);}
+  }
+  async function create(e){
+    e.preventDefault();const form=e.currentTarget;const f=new FormData(form);
+    const rawItems=String(f.get("items")||"");
+    f.set("items",JSON.stringify(rawItems.split(",").map(x=>x.trim()).filter(Boolean)));
+    setCreating(true);setError("");setMsg("");
+    try{
+      const d=await api("/listings",{method:"POST",body:f});
+      form.reset();setMsg("Your listing was published successfully.");await load(d.listing?._id||null);
+    }catch(err){setError(err.message||"Unable to create listing.");}
+    finally{setCreating(false);}
+  }
+  const visible=items.filter(l=>filter==="all"||(filter==="closed"?["cancelled","expired"].includes(l.status):l.status===filter));
+  const counts={all:items.length,open:items.filter(x=>x.status==="open").length,accepted:items.filter(x=>x.status==="accepted").length,completed:items.filter(x=>x.status==="completed").length,closed:items.filter(x=>["cancelled","expired"].includes(x.status)).length};
   if(!user)return <AuthRequired/>;
-  return <section><PageTitle title="My Listings" subtitle="Create listings and review bids from buyers."/>
-    <div className="card form-card"><h2>Create a waste/scrap listing</h2><form onSubmit={create} className="stack"><label>Title<input name="title" required placeholder="e.g. Mixed plastic bottles and metal scrap"/></label><label>Description<textarea name="description" required rows="3"/></label><div className="form-grid"><label>Category<select name="category">{categories.map(c=><option key={c}>{c}</option>)}</select></label><label>Condition<select name="condition"><option>Mixed</option><option>Reusable</option><option>Damaged</option><option>Scrap</option><option>Other</option></select></label><label>Starting bid (₹)<input name="startingBid" type="number" min="1" required/></label><label>Location<input name="locationText" placeholder="Town / area"/></label></div><label>Items in this group (comma separated)<input name="items" placeholder="Plastic bottles, broken chair, metal pieces" onChange={e=>{}}/></label><label>Photos (up to 5)<input name="photos" type="file" accept="image/jpeg,image/png,image/webp" multiple/></label><button>Create listing</button></form></div>
-    {msg&&<p className="notice">{msg}</p>}<div className="two-col"><div className="list">{items.map(l=><button className="list-item" key={l._id} onClick={()=>showBids(l)}><b>{l.title}</b><small>{l.status} · {l.bidCount} bids</small></button>)}</div><div className="card detail"><h2>{selected?.title||"Select a listing"}</h2>{selected&&<><p>Starting {money(selected.startingBid)} · Highest {money(selected.highestBid)}</p>{bids.map(b=><div className="bid-row" key={b._id}><div><b>{b.buyer?.name}</b><small>{b.status}</small></div><strong>{money(b.amount)}</strong>{selected.status==="open"&&b.status==="pending"&&<button className="small" onClick={()=>accept(b._id)}>Accept bid</button>}</div>)}</>}</div></div>
+  return <section className="my-listings-page">
+    <PageTitle title="My Listings" subtitle="Manage your waste listings, review buyer offers and follow accepted deals."/>
+    <div className="listing-stats">
+      <div className="stat-card"><span>Total listings</span><strong>{counts.all}</strong></div>
+      <div className="stat-card"><span>Open for bids</span><strong>{counts.open}</strong></div>
+      <div className="stat-card"><span>Accepted</span><strong>{counts.accepted}</strong></div>
+      <div className="stat-card"><span>Completed</span><strong>{counts.completed}</strong></div>
+    </div>
+    <div className="card form-card my-create-card"><div className="row-between"><div><h2>Create a waste/scrap listing</h2><p className="muted">Describe the material clearly so buyers can make informed offers.</p></div></div>
+      <form onSubmit={create} className="stack">
+        <label>Listing title<input name="title" required maxLength="120" placeholder="e.g. Clean plastic bottles and aluminium scrap"/></label>
+        <label>Description<textarea name="description" required maxLength="2500" rows="3" placeholder="Mention quantity, approximate weight, condition and any useful details."/></label>
+        <div className="form-grid"><label>Category<select name="category" required>{categories.map(c=><option key={c}>{c}</option>)}</select></label><label>Condition<select name="condition"><option>Mixed</option><option>Reusable</option><option>Damaged</option><option>Scrap</option><option>Other</option></select></label><label>Starting bid (₹)<input name="startingBid" type="number" min="1" step="1" required placeholder="Enter minimum amount"/></label><label>Location<input name="locationText" maxLength="160" placeholder="Town / area"/></label></div>
+        <label>Items in this group <span className="muted">(comma separated, optional)</span><input name="items" placeholder="Plastic bottles, aluminium cans, cardboard"/></label>
+        <label>Photos <span className="muted">(up to 5 JPG, PNG or WebP images; max 5 MB each)</span><input name="photos" type="file" accept="image/jpeg,image/png,image/webp" multiple/></label>
+        <div><button disabled={creating}>{creating?"Publishing…":"Publish listing"}</button></div>
+      </form>
+    </div>
+    {msg&&<p className="notice" role="status">{msg}</p>}{error&&<p className="error" role="alert">{error}</p>}
+    <div className="my-listings-heading row-between"><div><h2>Your listings</h2><p className="muted">Select a listing to view and manage its bids.</p></div><button className="secondary small" onClick={()=>load(selected?._id)} disabled={loading}>↻ Refresh</button></div>
+    <div className="listing-filters">{[["all","All"],["open","Open"],["accepted","Accepted"],["completed","Completed"],["closed","Cancelled / expired"]].map(([key,label])=><button key={key} className={filter===key?"filter-chip active":"filter-chip"} onClick={()=>setFilter(key)}>{label} <span>{counts[key]}</span></button>)}</div>
+    {loading?<div className="empty">Loading your listings…</div>:!visible.length?<div className="empty">{items.length?"No listings in this status.":"You haven't created any listings yet. Use the form above to publish your first listing."}</div>:
+      <div className="my-listings-layout">
+        <div className="my-listing-list">{visible.map(l=><button key={l._id} className={`my-listing-card ${selected?._id===l._id?"selected":""}`} onClick={()=>selectListing(l)}>
+          {l.photos?.[0]&&<img src={imageUrl(l.photos[0])} alt=""/>}<div className="my-listing-card-body"><div className="row-between"><span className={`status-pill status-${l.status}`}>{l.status}</span><small>{l.createdAt?new Date(l.createdAt).toLocaleDateString():""}</small></div><b>{l.title}</b><small>{l.category} · {l.condition}</small><div className="row-between"><span>{l.bidCount||0} bids</span><strong>{money(l.highestBid||l.startingBid)}</strong></div></div>
+        </button>)}</div>
+        <div className="card my-bid-panel">
+          {!selected?<div className="empty">Select one of your listings to see its details and bids.</div>:<>
+            <div className="row-between"><span className={`status-pill status-${selected.status}`}>{selected.status}</span><small>Created {selected.createdAt?new Date(selected.createdAt).toLocaleDateString():"—"}</small></div>
+            <h2>{selected.title}</h2><p>{selected.description}</p>
+            <div className="listing-detail-grid"><div><span>Starting bid</span><b>{money(selected.startingBid)}</b></div><div><span>Highest bid</span><b>{money(selected.highestBid||selected.startingBid)}</b></div><div><span>Total bids</span><b>{selected.bidCount||0}</b></div><div><span>Location</span><b>{selected.locationText||"Not provided"}</b></div></div>
+            {selected.items?.length>0&&<p><b>Items:</b> {selected.items.join(", ")}</p>}
+            {selected.photos?.length>0&&<div className="photo-grid">{selected.photos.map(photo=><img key={photo} src={imageUrl(photo)} alt={selected.title}/>)}</div>}
+            {selected.status==="accepted"&&<div className="notice"><b>Bid accepted.</b> {bids.find(b=>b.status==="accepted")?.buyer?.name?`Accepted buyer: ${bids.find(b=>b.status==="accepted").buyer.name}.`:"The selected buyer can now coordinate with you."} {conversationId&&<Link to={`/messages/${conversationId}`}>Open conversation →</Link>}</div>}
+            <div className="row-between my-bids-heading"><h3>Received bids ({bids.length})</h3>{bidsLoading&&<small>Updating…</small>}</div>
+            {bidsLoading?<p className="muted">Loading bids…</p>:!bids.length?<div className="empty compact">No bids have been received for this listing yet.</div>:<div className="received-bids">{bids.map(b=><div className="received-bid" key={b._id}><div><b>{b.buyer?.name||"Buyer"}</b><small>{b.createdAt?new Date(b.createdAt).toLocaleString():""}</small><span className={`status-pill status-${b.status}`}>{b.status.replace("_"," ")}</span></div><strong>{money(b.amount)}</strong>{selected.status==="open"&&b.status==="pending"&&<button className="small" disabled={!!busyBid} onClick={()=>accept(b._id)}>{busyBid===b._id?"Accepting…":"Accept bid"}</button>}</div>)}</div>}
+            {selected.status==="open"&&<div className="listing-actions"><button className="secondary" disabled={busyStatus} onClick={()=>updateStatus("cancelled")}>Cancel listing</button></div>}
+            {selected.status==="accepted"&&<div className="listing-actions"><button className="secondary" disabled={busyStatus} onClick={()=>updateStatus("completed")}>Mark as completed</button></div>}
+          </>}
+        </div>
+      </div>}
   </section>;
 }
 
