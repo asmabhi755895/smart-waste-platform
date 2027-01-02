@@ -5,7 +5,10 @@ import { asyncHandler } from "../utils/asyncHandler.js";
 
 const router = Router();
 
-const OVERPASS_URL = "https://overpass.private.coffee/api/interpreter";
+const OVERPASS_URLS = [
+  "https://overpass.private.coffee/api/interpreter",
+  "https://maps.mail.ru/osm/tools/overpass/api/interpreter"
+];
 const materialTags = {
   plastic: ["recycling:plastic"],
   paper: ["recycling:paper"],
@@ -110,15 +113,48 @@ router.get("/discover", asyncHandler(async (req, res) => {
     out center tags;
   `;
 
-  const response = await fetch(OVERPASS_URL, {
-    method: "POST",
-    headers: {
-      "Content-Type": "application/x-www-form-urlencoded",
-      "User-Agent": "EcoLoopWasteFinder/1.0"
-    },
-    body: new URLSearchParams({ data: query }),
-    signal: AbortSignal.timeout(30000)
+ let response = null;
+let lastError = null;
+
+for (const url of OVERPASS_URLS) {
+  try {
+    console.log("Trying Overpass server:", url);
+
+    const currentResponse = await fetch(url, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/x-www-form-urlencoded",
+        "User-Agent": "EcoLoopWasteFinder/1.0"
+      },
+      body: new URLSearchParams({ data: query }),
+      signal: AbortSignal.timeout(60000)
+    });
+
+    if (currentResponse.ok) {
+      response = currentResponse;
+      console.log("Overpass server connected:", url);
+      break;
+    }
+
+    const errorBody = await currentResponse.text();
+
+    lastError = `${url} returned HTTP ${currentResponse.status}: ${errorBody.slice(0, 300)}`;
+
+    console.error(lastError);
+
+  } catch (error) {
+    lastError = `${url}: ${error.message}`;
+    console.error("Overpass connection failed:", lastError);
+  }
+}
+
+if (!response) {
+  console.error("All Overpass servers failed:", lastError);
+
+  return res.status(503).json({
+    message: "Nearby search is temporarily unavailable. Please try again."
   });
+}
 
   if (!response.ok) {
     throw Object.assign(
