@@ -325,3 +325,19 @@ label { color: #344a3d; font-weight: 700; }
   .disposal-item-card { min-height: 72px; padding: 11px; }
   .disposal-detail-panel { padding: 18px; border-radius: 16px; }
 }
+/* EcoLoop - Force mobile navigation toggle */
+@media screen and (max-width: 700px) {
+  .topbar nav.site-nav {
+    display: none !important;
+    width: 100%;
+    flex-direction: column;
+  }
+
+  .topbar nav.site-nav.open {
+    display: flex !important;
+  }
+
+  .topbar .mobile-menu-toggle {
+    display: inline-flex !important;
+  }
+}
