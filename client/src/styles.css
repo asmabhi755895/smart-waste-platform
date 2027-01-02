@@ -305,9 +305,25 @@ label { color: #344a3d; font-weight: 700; }
 .disposal-empty { display: flex; min-height: 230px; flex-direction: column; align-items: center; justify-content: center; gap: 5px; padding: 25px; border: 1px dashed #cbdccb; border-radius: 18px; background: #fff; text-align: center; }
 .disposal-empty button { margin-top: 13px; }
 @media (max-width: 850px) {
-  .disposal-content-grid { grid-template-columns: 1fr; }
-  .disposal-detail-panel { position: static; }
-  .disposal-detail-placeholder { min-height: 190px; }
+  .disposal-content-grid {
+    display: flex;
+    flex-direction: column;
+  }
+
+  .disposal-detail-panel {
+    position: static;
+    order: -1;
+    width: 100%;
+  }
+
+  .disposal-item-grid {
+    order: 0;
+    width: 100%;
+  }
+
+  .disposal-detail-placeholder {
+    min-height: 190px;
+  }
 }
 @media (max-width: 600px) {
   .disposal-hero { min-height: 0; padding: 28px 22px; border-radius: 20px; }
