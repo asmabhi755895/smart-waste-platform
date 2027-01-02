@@ -325,3 +325,13 @@ label { color: #344a3d; font-weight: 700; }
   .disposal-item-card { min-height: 72px; padding: 11px; }
   .disposal-detail-panel { padding: 18px; border-radius: 16px; }
 }
+/* Fix mobile navbar always staying open */
+@media (max-width: 700px) {
+  .topbar .site-nav {
+    display: none;
+  }
+
+  .topbar .site-nav.open {
+    display: flex;
+  }
+}
