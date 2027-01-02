@@ -223,7 +223,7 @@ function SellWaste() {
 
       <div className="card form-card">
         <label>
-          Choose waste material
+          Choose waste material 
           <select
             value={chosen}
             onChange={e => {
