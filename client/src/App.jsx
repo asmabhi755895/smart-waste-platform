@@ -618,7 +618,7 @@ function ForgotPassword(){
       </form>}
       {step===2&&<form className="stack" onSubmit={resetPassword}>
         <label>Email<input type="email" value={email} readOnly/></label>
-        <label>6-digit OTP<input inputMode="numeric" autoComplete="one-time-code" pattern="[0-9]{6}" maxLength="6" required value={otp} onChange={e=>setOtp(e.target.value.replace(/\\D/g,"").slice(0,6))} placeholder="Enter OTP"/></label>
+        <label>6-digit OTP<input inputMode="numeric" autoComplete="one-time-code" pattern="[0-9]{6}" maxLength="6" required value={otp} onChange={e=>setOtp(e.target.value.replace(/\D/g,"").slice(0,6))} placeholder="Enter OTP"/></label>
         <label>New password<input type="password" autoComplete="new-password" minLength="8" required value={password} onChange={e=>setPassword(e.target.value)}/></label>
         <label>Confirm new password<input type="password" autoComplete="new-password" minLength="8" required value={confirmPassword} onChange={e=>setConfirmPassword(e.target.value)}/></label>
         {message&&<p className="muted" role="status">{message}</p>}

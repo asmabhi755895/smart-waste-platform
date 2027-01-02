@@ -2,6 +2,7 @@ import { Router } from "express";
 import bcrypt from "bcryptjs";
 import jwt from "jsonwebtoken";
 import nodemailer from "nodemailer";
+import { randomInt, createHmac, timingSafeEqual } from "node:crypto";
 import User from "../models/User.js";
 import { requireAuth } from "../middleware/auth.js";
 import { asyncHandler } from "../utils/asyncHandler.js";
@@ -38,12 +39,15 @@ router.post("/forgot-password", asyncHandler(async (req, res) => {
     return res.status(400).json({ message: "Enter a valid email address." });
   }
 
-  const genericMessage = "If an account exists for this email, an OTP has been sent.";
   const user = await User.findOne({ email }).select("+passwordResetOtpSentAt");
 
   if (!user || !user.active) {
-    return res.json({ message: genericMessage });
+    return res.status(404).json({
+      message: "No active EcoLoop account was found with this email address."
+    });
   }
+
+  const genericMessage = "OTP sent successfully. Check your inbox and spam folder.";
 
   const now = Date.now();
   if (
