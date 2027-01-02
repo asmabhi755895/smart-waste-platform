@@ -80,7 +80,94 @@ const items = [
   ["Old Shoes", "Other", "Mixed material", ["worn shoes", "damaged footwear"], false, true, "Donate usable pairs. Separate materials only if a suitable recycler accepts them."],
   ["Rubber Tyre", "Other", "Rubber", ["old tyre", "used tyre"], true, true, "Do not burn or dump tyres. Contact an authorised tyre recycler or collection service."],
   ["Cooking Oil", "Other", "Used cooking oil", ["waste cooking oil", "used oil"], true, false, "Allow to cool and store in a sealed container. Never pour oil into drains; use an accepted collection service."],
-  ["Paint Can", "Other", "Metal and paint residue", ["empty paint tin", "paint container"], false, true, "Keep paint residue contained. Follow local hazardous-waste instructions; do not pour paint into drains."]
+  ["Paint Can", "Other", "Metal and paint residue", ["empty paint tin", "paint container"], false, true, "Keep paint residue contained. Follow local hazardous-waste instructions; do not pour paint into drains."],
+
+  // ADDITIONAL PLASTIC (10) — brings Plastic to 20
+  ["Shampoo Bottle", "Plastic", "HDPE", ["empty shampoo bottle", "conditioner bottle"], true, true, "Empty and rinse the bottle. Keep the pump separate because it may contain mixed materials."],
+  ["Detergent Bottle", "Plastic", "HDPE", ["laundry detergent container", "cleaning liquid bottle"], true, true, "Use up the contents safely and rinse only when appropriate. Do not mix leftover cleaning chemicals."],
+  ["Plastic Food Wrapper", "Plastic", "Multilayer plastic", ["snack wrapper", "chips packet"], false, false, "Most multilayer snack wrappers are not accepted in ordinary plastic recycling. Keep separate and check for a specialist collection programme."],
+  ["Plastic Water Can", "Plastic", "PET or polycarbonate", ["large water jar", "water dispenser bottle"], true, true, "Return a reusable water can to its supplier where possible. For damaged cans, check the resin type and local acceptance."],
+  ["Plastic Crate", "Plastic", "HDPE or PP", ["milk crate", "storage crate"], true, true, "Reuse or return the crate if it belongs to a supplier. Otherwise clean it and ask a recycler to confirm the plastic type."],
+  ["Plastic Drum", "Plastic", "HDPE", ["plastic barrel", "storage drum"], true, true, "Do not handle drums that held unknown chemicals. Empty and clean only if the previous contents are known and safe."],
+  ["Plastic Hanger", "Plastic", "Mixed plastic", ["clothes hanger", "plastic coat hanger"], false, true, "Reuse intact hangers. Separate metal hooks if easy and safe; mixed-material hangers may not be accepted by all recyclers."],
+  ["Plastic Mat", "Plastic", "Mixed plastic", ["plastic floor mat", "PVC mat"], false, true, "Clean and dry the mat. Check its material because PVC and mixed-material mats may need a specialist recycler."],
+  ["Plastic Garden Pot", "Plastic", "PP or HDPE", ["nursery pot", "plant pot"], true, true, "Remove soil and plant residue. Reuse nursery pots or check whether the recycler accepts the plastic type."],
+  ["Plastic Water Tank", "Plastic", "HDPE", ["overhead plastic tank", "storage water tank"], true, true, "Arrange safe removal of large tanks. Do not cut or dismantle a tank at height; ask a suitable plastic recycler about collection."],
+
+  // ADDITIONAL PAPER (8) — brings Paper to 15
+  ["Textbook", "Paper", "Paper", ["old textbook", "school book"], true, true, "Donate usable books first. For damaged books, remove hard covers or non-paper binding only if the recycler requests it."],
+  ["Paperback Book", "Paper", "Paper", ["old paperback", "novel"], true, true, "Donate or exchange readable books. Keep damaged paper books dry for paper recovery."],
+  ["Paper Envelope", "Paper", "Paper", ["mail envelope", "office envelope"], true, true, "Remove plastic windows or metallic decorations when practical. Check whether windowed envelopes are accepted."],
+  ["Paper Receipt", "Paper", "Thermal paper", ["billing receipt", "thermal receipt"], false, false, "Thermal receipts may contain chemical coatings and are often excluded from paper recycling. Follow local waste instructions."],
+  ["Paper Cup", "Paper", "Paper with lining", ["disposable paper cup", "tea cup"], false, false, "Many disposable paper cups have a plastic lining. Keep separate and check for a dedicated collection option."],
+  ["Paper Plate", "Paper", "Paper with possible coating", ["disposable plate", "paper dinner plate"], false, false, "Food-soiled or coated plates may not be accepted with clean paper. Compost only if the plate is confirmed suitable for composting."],
+  ["Corrugated Cardboard", "Paper", "Corrugated cardboard", ["shipping carton", "corrugated box"], true, true, "Flatten and keep dry. Remove plastic strapping, foam and excessive tape."],
+  ["Paper Calendar", "Paper", "Paper", ["old calendar", "wall calendar"], true, true, "Remove metal spirals, plastic hangers and other non-paper parts before paper recycling."],
+
+  // ADDITIONAL METAL (8) — brings Metal to 14
+  ["Aluminium Foil", "Metal", "Aluminium", ["kitchen foil", "used aluminium foil"], true, true, "Remove food residue and keep clean foil separate. Very small or heavily soiled pieces may not be accepted."],
+  ["Aluminium Cookware", "Metal", "Aluminium", ["old aluminium pot", "aluminium pan"], true, true, "Clean the cookware and separate non-metal handles where practical. Do not sell cookware with unknown chemical contamination."],
+  ["Brass Fittings", "Metal", "Brass", ["brass tap", "brass plumbing fitting"], true, true, "Separate brass from other scrap where possible. Ensure fittings are disconnected safely before handing them to a buyer."],
+  ["Steel Utensil", "Metal", "Stainless steel", ["steel bowl", "steel spoon"], true, true, "Clean and bundle stainless-steel utensils separately from aluminium and other metals."],
+  ["Metal Roofing Sheet", "Metal", "Steel or aluminium", ["tin roofing sheet", "GI sheet"], true, true, "Handle sheet edges carefully because they can be sharp. Identify the metal and arrange safe transport."],
+  ["Iron Gate", "Metal", "Iron or steel", ["old metal gate", "steel gate"], true, true, "Arrange help or suitable lifting equipment for heavy gates. Remove attached non-metal parts only when safe."],
+  ["Metal Bicycle Parts", "Metal", "Mixed metal", ["cycle scrap", "bicycle frame parts"], true, true, "Reuse or repair usable parts first. Separate rubber, plastic and metal components where practical."],
+  ["Stainless Steel Sink", "Metal", "Stainless steel", ["old kitchen sink", "steel sink"], true, true, "Remove plumbing connections safely and keep the stainless-steel sink separate from attached fittings."],
+
+  // ADDITIONAL GLASS (5) — brings Glass to 10
+  ["Glass Beverage Bottle", "Glass", "Container glass", ["soft drink glass bottle", "beer bottle"], true, true, "Return refillable bottles through the supplier where possible. Otherwise empty, rinse and follow local colour-sorting rules."],
+  ["Glass Medicine Bottle", "Glass", "Container glass", ["medicine vial", "syrup bottle"], false, false, "Do not reuse medicine containers for food. Follow pharmacy or local collection instructions, especially if residue remains."],
+  ["Mirror", "Glass", "Coated flat glass", ["mirror glass", "broken mirror"], false, false, "Mirrors are not usually accepted with bottle glass. Protect sharp edges and ask a specialist or local waste service."],
+  ["Ceramic Cup", "Glass", "Ceramic", ["porcelain cup", "broken ceramic mug"], false, false, "Ceramics are not container glass and can contaminate glass recycling. Wrap broken pieces securely and follow local disposal guidance."],
+  ["Glass Tabletop", "Glass", "Flat or tempered glass", ["glass table top", "tempered glass panel"], false, true, "Keep separate from bottles and jars. Tempered or laminated glass needs a specialist handler; protect edges during transport."],
+
+  // ADDITIONAL ELECTRONIC WASTE (15) — brings Electronic Waste to 23
+  ["Tablet", "Electronic Waste", "E-waste", ["old tablet", "broken tablet"], true, true, "Back up and erase personal data, remove accounts and hand the device to an authorised e-waste collector."],
+  ["Television", "Electronic Waste", "E-waste", ["old TV", "broken television"], true, true, "Do not open the television. Arrange collection through an authorised e-waste channel; older display types may require special handling."],
+  ["Computer Monitor", "Electronic Waste", "E-waste", ["LCD monitor", "LED monitor"], true, true, "Do not dismantle the display. Protect the screen and use an authorised e-waste collection service."],
+  ["Printer", "Electronic Waste", "E-waste", ["old printer", "broken printer"], true, true, "Remove personal documents from memory if applicable. Keep ink or toner cartridges contained and follow the collector's instructions."],
+  ["Printer Cartridge", "Electronic Waste", "Consumable electronic component", ["ink cartridge", "toner cartridge"], true, true, "Keep cartridges sealed to prevent leaks. Use manufacturer take-back or an accepted cartridge collection programme."],
+  ["Wi-Fi Router", "Electronic Waste", "E-waste", ["old router", "broadband modem"], true, true, "Reset the device and remove stored account details where possible. Send it to an authorised e-waste collector."],
+  ["Set-Top Box", "Electronic Waste", "E-waste", ["DTH box", "cable TV box"], true, true, "Return leased equipment to the service provider. Otherwise erase account information where possible and use an authorised collector."],
+  ["Power Bank", "Electronic Waste", "Lithium-ion battery and electronics", ["portable charger", "damaged power bank"], true, false, "Do not puncture, crush or open it. If swollen, hot or damaged, keep it away from heat and seek authorised battery handling."],
+  ["Laptop Battery", "Electronic Waste", "Lithium-ion battery", ["notebook battery", "removable laptop battery"], true, false, "Never dismantle, puncture or burn the battery. Cover exposed terminals where safe and use an authorised battery collection point."],
+  ["Mobile Phone Battery", "Electronic Waste", "Lithium-ion battery", ["phone battery", "replacement mobile battery"], true, false, "Do not place in household waste or scrap piles. Protect terminals from short circuits and use an authorised battery collection service."],
+  ["Desktop Motherboard", "Electronic Waste", "Printed circuit board", ["computer motherboard", "PC board"], true, true, "Do not burn or chemically process circuit boards. Hand them intact to an authorised e-waste recycler."],
+  ["Computer RAM", "Electronic Waste", "Electronic component", ["memory module", "RAM stick"], true, true, "Keep components dry and avoid bending contacts. Use an authorised e-waste recycler or a legitimate parts-reuse channel."],
+  ["Hard Disk Drive", "Electronic Waste", "Electronic component", ["HDD", "computer hard drive"], true, true, "Securely erase or physically destroy data through a trusted service before recycling. Do not discard storage devices with personal data."],
+  ["Electric Fan", "Electronic Waste", "Electrical appliance", ["table fan", "ceiling fan"], true, true, "Unplug before handling. Do not dismantle the motor or wiring unless qualified; use an authorised e-waste collection service."],
+  ["Electric Kettle", "Electronic Waste", "Electrical appliance", ["old kettle", "broken electric kettle"], true, true, "Unplug and allow it to cool. Keep electrical parts intact and hand the appliance to an authorised e-waste collector."],
+
+  // ADDITIONAL FURNITURE (5) — brings Furniture to 9
+  ["Wooden Door", "Furniture", "Wood", ["old door", "wooden door panel"], false, true, "Reuse or donate a usable door. Check for nails, glass and coatings before arranging reuse or material recovery."],
+  ["Wooden Cupboard", "Furniture", "Wood and mixed fittings", ["old wardrobe", "wooden cabinet"], false, true, "Donate or repair if usable. Empty it before moving and arrange help for heavy furniture."],
+  ["Plastic Storage Cabinet", "Furniture", "Mixed plastic", ["plastic cupboard", "plastic drawer unit"], true, true, "Clean the cabinet and identify its plastic type if marked. Separate metal fittings when safe and practical."],
+  ["Office Desk", "Furniture", "Wood and metal", ["computer table", "work desk"], false, true, "Donate or repair if usable. Separate wood and metal only when safe; describe the dimensions for collection."],
+  ["Bookshelf", "Furniture", "Wood or engineered board", ["book rack", "wooden shelf"], false, true, "Reuse or donate a stable shelf. Keep damaged engineered boards separate and avoid breaking them indoors."],
+
+  // ADDITIONAL ORGANIC (10) — brings Organic to 15
+  ["Cooked Rice", "Organic", "Food waste", ["leftover rice", "rice scraps"], true, false, "Compost only in a suitable managed system. Keep it covered because cooked food can attract pests; do not leave it exposed."],
+  ["Bread and Bakery Waste", "Organic", "Food waste", ["stale bread", "old bread"], true, false, "Use safe, unspoiled food first where appropriate. Compost small amounts in a managed system and keep pests away."],
+  ["Eggshells", "Organic", "Calcium-rich organic matter", ["egg shells", "crushed eggshell"], true, false, "Rinse if needed, dry and crush before adding small amounts to compost. They break down slowly."],
+  ["Coconut Shell", "Organic", "Coconut biomass", ["dry coconut shell", "copra shell"], true, true, "Keep dry and separate from food waste. It may be suitable for biomass use or specialist coir and coconut processing."],
+  ["Coconut Husk", "Organic", "Coir biomass", ["coconut fibre", "coir waste"], true, true, "Keep free of plastic and chemicals. Reuse as garden mulch or send to a coir processor where available."],
+  ["Coffee Husk", "Organic", "Agricultural biomass", ["coffee skin", "coffee processing waste"], true, true, "Keep dry and free from contaminants. Use only through a suitable composting or agricultural biomass programme."],
+  ["Flower Waste", "Organic", "Plant matter", ["wilted flowers", "temple flower waste"], true, false, "Remove plastic thread, foil and decorations. Compost suitable flowers or use an organised flower-waste programme."],
+  ["Grass Clippings", "Organic", "Garden waste", ["lawn clippings", "cut grass"], true, false, "Compost in thin layers mixed with dry leaves. Avoid adding grass treated recently with chemicals unless the product guidance permits it."],
+  ["Small Branches and Twigs", "Organic", "Wood and garden waste", ["tree twigs", "pruned branches"], true, false, "Keep separate from general waste. Chop only with suitable tools and use for compost browns, mulch or approved green-waste collection."],
+  ["Animal Manure", "Organic", "Animal waste", ["cow dung", "farm manure"], true, false, "Compost or process through a suitable managed system before use. Avoid direct handling and follow hygiene precautions."],
+
+  // ADDITIONAL OTHER MATERIALS (9) — brings Other to 14
+  ["Cotton Clothing", "Other", "Cotton textile", ["old cotton clothes", "cotton fabric"], false, true, "Donate clean wearable clothing. Keep damaged fabric dry and check for a textile collection or reuse programme."],
+  ["Polyester Clothing", "Other", "Synthetic textile", ["old synthetic clothes", "polyester fabric"], false, true, "Donate wearable clothing. Synthetic textiles need a suitable textile recovery channel and should not be burned."],
+  ["Curtains", "Other", "Textile", ["old curtain", "window curtain"], false, true, "Wash and donate usable curtains. Keep damaged textiles separate and check local textile collection options."],
+  ["School Bag", "Other", "Mixed textile and plastic", ["old backpack", "damaged school bag"], false, true, "Donate a usable bag. For damaged bags, separate components only if a recycler accepts them."],
+  ["Rubber Slippers", "Other", "Rubber or EVA", ["old slippers", "worn flip flops"], false, true, "Donate only if clean and usable. Otherwise check for a footwear or rubber recovery programme; do not burn."],
+  ["Used Engine Oil", "Other", "Used lubricating oil", ["waste motor oil", "old vehicle oil"], true, false, "Store in a sealed, labelled, leak-proof container. Never pour it into soil or drains; hand it to an authorised used-oil collection facility."],
+  ["Pesticide Container", "Other", "Chemical-contaminated packaging", ["empty pesticide bottle", "agrochemical container"], false, false, "Do not reuse, burn, puncture or rinse into drains. Keep separate and follow the product label and authorised hazardous-container collection instructions."],
+  ["Expired Medicines", "Other", "Pharmaceutical waste", ["old tablets", "expired medicine"], false, false, "Do not flush medicines or put them in ordinary recycling. Ask a pharmacy or local authorised take-back service about safe disposal."],
+  ["Sanitary Waste", "Other", "Personal hygiene waste", ["used sanitary pad", "diaper waste"], false, false, "Wrap securely and place in the designated sanitary-waste stream according to local municipal instructions. Do not mix with recyclables."]
+
 ];
 
 // Category-specific guidance
