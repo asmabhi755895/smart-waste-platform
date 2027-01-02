@@ -176,6 +176,57 @@ router.post("/reset-password", asyncHandler(async (req, res) => {
   });
 }));
 
+
+// Update the authenticated user's display name. Email is intentionally immutable here.
+router.patch("/profile", requireAuth, asyncHandler(async (req, res) => {
+  const name = String(req.body.name || "").trim();
+  if (!name || name.length > 80) {
+    return res.status(400).json({ message: "Name is required and must be 80 characters or fewer." });
+  }
+
+  const user = await User.findById(req.user._id);
+  if (!user || !user.active) {
+    return res.status(404).json({ message: "Account not found." });
+  }
+
+  user.name = name;
+  await user.save();
+
+  return res.json({
+    user: { id: user._id, name: user.name, email: user.email, role: user.role }
+  });
+}));
+
+// Change password only after verifying the current password.
+router.patch("/change-password", requireAuth, asyncHandler(async (req, res) => {
+  const currentPassword = String(req.body.currentPassword || "");
+  const newPassword = String(req.body.newPassword || "");
+
+  if (!currentPassword || newPassword.length < 8) {
+    return res.status(400).json({ message: "Enter your current password and a new password of at least 8 characters." });
+  }
+
+  const user = await User.findById(req.user._id).select("+passwordHash");
+  if (!user || !user.active) {
+    return res.status(404).json({ message: "Account not found." });
+  }
+
+  const matches = await bcrypt.compare(currentPassword, user.passwordHash);
+  if (!matches) {
+    return res.status(400).json({ message: "Your current password is incorrect." });
+  }
+
+  if (await bcrypt.compare(newPassword, user.passwordHash)) {
+    return res.status(400).json({ message: "Choose a password different from your current password." });
+  }
+
+  user.passwordHash = await bcrypt.hash(newPassword, 12);
+  await user.save();
+
+  return res.json({ message: "Password changed successfully." });
+}));
+
+
 router.get("/me", requireAuth, (req, res) => {
   res.json({ user: { id: req.user._id, name: req.user.name, email: req.user.email, role: req.user.role } });
 });
