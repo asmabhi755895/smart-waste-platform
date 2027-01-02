@@ -37,7 +37,7 @@ function App(){
       <Route path="/my-listings" element={<ProtectedRoute><MyListings/></ProtectedRoute>}/>
       <Route path="/messages" element={<ProtectedRoute><Messages/></ProtectedRoute>}/>
       <Route path="/messages/:id" element={<ProtectedRoute><Chat/></ProtectedRoute>}/>
-      <Route path="/login" element={<AuthPage mode="login"/>}/><Route path="/register" element={<AuthPage mode="register"/>}/>
+      <Route path="/login" element={<AuthPage mode="login"/>}/><Route path="/register" element={<AuthPage mode="register"/>}/><Route path="/forgot-password" element={<ForgotPassword/>}/>
       <Route path="*" element={<section className="panel"><h2>Page not found</h2><Link to="/">Go home</Link></section>}/>
     </Routes></main>
     <footer>Smart Waste Management & Recycling Platform · Academic project</footer>
@@ -557,10 +557,80 @@ function Chat(){
 }
 
 function AuthPage({mode}){
-  const {login,user}=useAuth();const nav=useNavigate();const location=useLocation();const destination=location.state?.from?.pathname||"/";const [form,setForm]=useState({name:"",email:"",password:""});const [error,setError]=useState("");
+  const {login,user}=useAuth();const nav=useNavigate();const location=useLocation();const destination=location.state?.from?.pathname||"/";const [form,setForm]=useState({name:"",email:"",password:""});const [error,setError]=useState("");const [busy,setBusy]=useState(false);
   useEffect(()=>{if(user)nav(destination,{replace:true});},[user,destination,nav]);
-  async function submit(e){e.preventDefault();try{const d=await api(`/auth/${mode}`,{method:"POST",body:JSON.stringify(form)});login(d.token,d.user);nav(destination,{replace:true});}catch(e){setError(e.message);}}
-  return <section className="auth-wrap"><form className="card form-card stack" onSubmit={submit}><h1>{mode==="login"?"Sign in":"Create account"}</h1>{mode==="register"&&<label>Name<input required value={form.name} onChange={e=>setForm({...form,name:e.target.value})}/></label>}<label>Email<input type="email" required value={form.email} onChange={e=>setForm({...form,email:e.target.value})}/></label><label>Password<input type="password" minLength="8" required value={form.password} onChange={e=>setForm({...form,password:e.target.value})}/></label>{error&&<p className="error">{error}</p>}<button>{mode==="login"?"Login":"Register"}</button><p>{mode==="login"?"New here? ":"Already registered? "}<Link to={mode==="login"?"/register":"/login"}>{mode==="login"?"Create an account":"Sign in"}</Link></p></form></section>;
+  async function submit(e){e.preventDefault();setBusy(true);setError("");try{const d=await api(`/auth/${mode}`,{method:"POST",body:JSON.stringify(form)});login(d.token,d.user);nav(destination,{replace:true});}catch(e){setError(e.message);}finally{setBusy(false);}}
+  return <section className="auth-wrap"><form className="card form-card stack" onSubmit={submit}><h1>{mode==="login"?"Sign in":"Create account"}</h1>{mode==="register"&&<label>Name<input required value={form.name} onChange={e=>setForm({...form,name:e.target.value})}/></label>}<label>Email<input type="email" required value={form.email} onChange={e=>setForm({...form,email:e.target.value})}/></label><label>Password<input type="password" minLength="8" required value={form.password} onChange={e=>setForm({...form,password:e.target.value})}/></label>{mode==="login"&&<p className="auth-forgot-link"><Link to="/forgot-password">Forgot password?</Link></p>}{error&&<p className="error" role="alert">{error}</p>}<button disabled={busy}>{busy?"Please wait…":mode==="login"?"Login":"Register"}</button><p>{mode==="login"?"New here? ":"Already registered? "}<Link to={mode==="login"?"/register":"/login"}>{mode==="login"?"Create an account":"Sign in"}</Link></p></form></section>;
+}
+
+function ForgotPassword(){
+  const nav=useNavigate();
+  const [step,setStep]=useState(1);
+  const [email,setEmail]=useState("");
+  const [otp,setOtp]=useState("");
+  const [password,setPassword]=useState("");
+  const [confirmPassword,setConfirmPassword]=useState("");
+  const [message,setMessage]=useState("");
+  const [error,setError]=useState("");
+  const [busy,setBusy]=useState(false);
+
+  async function requestOtp(e){
+    e.preventDefault();setBusy(true);setError("");setMessage("");
+    try{
+      const d=await api("/auth/forgot-password",{method:"POST",body:JSON.stringify({email})});
+      setMessage(d.message||"If an account exists for this email, an OTP has been sent.");
+      setStep(2);
+    }catch(err){setError(err.message||"Unable to request an OTP.");}
+    finally{setBusy(false);}
+  }
+
+  async function resendOtp(){
+    setBusy(true);setError("");setMessage("");
+    try{
+      const d=await api("/auth/forgot-password",{method:"POST",body:JSON.stringify({email})});
+      setMessage(d.message||"If an account exists for this email, an OTP has been sent.");
+    }catch(err){setError(err.message||"Unable to resend OTP.");}
+    finally{setBusy(false);}
+  }
+
+  async function resetPassword(e){
+    e.preventDefault();setError("");setMessage("");
+    if(password.length<8){setError("Password must be at least 8 characters.");return;}
+    if(password!==confirmPassword){setError("Passwords do not match.");return;}
+    setBusy(true);
+    try{
+      const d=await api("/auth/reset-password",{method:"POST",body:JSON.stringify({email,otp,newPassword:password})});
+      setMessage(d.message||"Password reset successful. You can now sign in.");
+      setStep(3);
+    }catch(err){setError(err.message||"Unable to reset password.");}
+    finally{setBusy(false);}
+  }
+
+  return <section className="auth-wrap">
+    <div className="card form-card stack">
+      <h1>Reset your password</h1>
+      <p className="muted">{step===1?"Enter the email address linked to your EcoLoop account.":step===2?"Enter the 6-digit code sent to your email and choose a new password.":"Your password has been updated."}</p>
+      <div className="forgot-step-indicator"><span className={step>=1?"active":""}>1. Email</span><span className={step>=2?"active":""}>2. Verify</span><span className={step>=3?"active":""}>3. Done</span></div>
+      {step===1&&<form className="stack" onSubmit={requestOtp}>
+        <label>Registered email<input type="email" autoComplete="email" required value={email} onChange={e=>setEmail(e.target.value.trim())} placeholder="you@example.com"/></label>
+        {error&&<p className="error" role="alert">{error}</p>}
+        <button disabled={busy}>{busy?"Sending…":"Send OTP"}</button>
+      </form>}
+      {step===2&&<form className="stack" onSubmit={resetPassword}>
+        <label>Email<input type="email" value={email} readOnly/></label>
+        <label>6-digit OTP<input inputMode="numeric" autoComplete="one-time-code" pattern="[0-9]{6}" maxLength="6" required value={otp} onChange={e=>setOtp(e.target.value.replace(/\\D/g,"").slice(0,6))} placeholder="Enter OTP"/></label>
+        <label>New password<input type="password" autoComplete="new-password" minLength="8" required value={password} onChange={e=>setPassword(e.target.value)}/></label>
+        <label>Confirm new password<input type="password" autoComplete="new-password" minLength="8" required value={confirmPassword} onChange={e=>setConfirmPassword(e.target.value)}/></label>
+        {message&&<p className="muted" role="status">{message}</p>}
+        {error&&<p className="error" role="alert">{error}</p>}
+        <button disabled={busy||otp.length!==6}>{busy?"Updating…":"Reset password"}</button>
+        <button type="button" className="secondary" disabled={busy} onClick={resendOtp}>Resend OTP</button>
+        <button type="button" className="secondary" disabled={busy} onClick={()=>{setStep(1);setOtp("");setPassword("");setConfirmPassword("");setError("");setMessage("");}}>Use another email</button>
+      </form>}
+      {step===3&&<><p className="notice" role="status">{message}</p><button type="button" onClick={()=>nav("/login")}>Back to login</button></>}
+      {step!==3&&<p><Link to="/login">← Back to login</Link></p>}
+    </div>
+  </section>;
 }
 function ProtectedRoute({children}){
   const {user}=useAuth();
