@@ -77,6 +77,16 @@ function Disposal(){
   }
   useEffect(()=>{search();},[]);
 
+  function selectDisposalItem(item){
+    setSelected(item);
+    // On phones, bring the guide panel into view immediately after selection.
+    if (window.matchMedia("(max-width: 850px)").matches) {
+      requestAnimationFrame(()=>{
+        document.querySelector(".disposal-detail-panel")?.scrollIntoView({behavior:"smooth",block:"start"});
+      });
+    }
+  }
+
   const categoryNames=["All",...new Set(items.map(i=>i.category).filter(Boolean))];
   const visibleItems=activeCategory==="All"?items:items.filter(i=>i.category===activeCategory);
   const categoryIcon=(category="")=>({Plastic:"♻️",Paper:"📄",Metal:"🔩",Glass:"🫙","Electronic Waste":"🔌",Furniture:"🪑",Organic:"🍃",Other:"📦"}[category]||"♻️");
@@ -109,7 +119,7 @@ function Disposal(){
     <div className="disposal-results-heading"><div><span className="disposal-kicker">BROWSE MATERIALS</span><h2>{activeCategory==="All"?"Disposal library":activeCategory+" guide"}</h2></div><span className="disposal-result-count">{visibleItems.length} results</span></div>
     {loading?<div className="disposal-empty"><span className="disposal-empty-icon">↻</span><h3>Loading disposal guide…</h3><p>Getting the latest waste items and recommendations.</p></div>:visibleItems.length?<div className="disposal-content-grid">
       <div className="disposal-item-grid">
-        {visibleItems.map(i=><button type="button" className={`disposal-item-card ${selected?._id===i._id?"selected":""}`} key={i._id} onClick={()=>setSelected(i)} aria-pressed={selected?._id===i._id}>
+        {visibleItems.map(i=><button type="button" className={`disposal-item-card ${selected?._id===i._id?"selected":""}`} key={i._id} onClick={()=>selectDisposalItem(i)} aria-pressed={selected?._id===i._id}>
           <span className="disposal-item-icon">{categoryIcon(i.category)}</span>
           <span className="disposal-item-copy"><b>{i.itemName}</b><small>{i.category} · {i.material}</small></span>
           <span className="disposal-item-arrow" aria-hidden="true">›</span>
