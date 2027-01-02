@@ -5,8 +5,7 @@ import { asyncHandler } from "../utils/asyncHandler.js";
 
 const router = Router();
 
-const OVERPASS_URL = "https://overpass-api.de/api/interpreter";
-
+const OVERPASS_URL = "https://overpass.private.coffee/api/interpreter";
 const materialTags = {
   plastic: ["recycling:plastic"],
   paper: ["recycling:paper"],
