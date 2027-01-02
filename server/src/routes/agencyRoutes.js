@@ -108,12 +108,33 @@ router.get("/discover", asyncHandler(async (req, res) => {
         return null;
       }
 
+      // OpenStreetMap tags are optional, so check several common name/address fields.
+      const shopName =
+        tags.name ||
+        tags["name:en"] ||
+        tags.brand ||
+        tags.operator ||
+        "";
+
       const addressParts = [
         tags["addr:housenumber"],
         tags["addr:street"],
+        tags["addr:place"],
+        tags["addr:neighbourhood"],
         tags["addr:suburb"],
-        tags["addr:city"] || tags["addr:town"] || tags["addr:village"]
+        tags["addr:city"] || tags["addr:town"] || tags["addr:village"],
+        tags["addr:district"] || tags["addr:county"],
+        tags["addr:state"],
+        tags["addr:postcode"]
       ].filter(Boolean);
+
+      const address = tags["addr:full"] || addressParts.join(", ");
+
+      // Keep records only when OSM provides at least a name or address.
+      // Coordinates alone are not enough to identify a useful shop listing.
+      if (!shopName && !address) {
+        return null;
+      }
 
       const acceptedMaterials = [
         tags["recycling:accepted"],
@@ -124,8 +145,8 @@ router.get("/discover", asyncHandler(async (req, res) => {
       return {
         _id: `osm-${element.type}-${element.id}`,
         id: `osm-${element.type}-${element.id}`,
-        name: tags.name || tags.brand || "Recycling / Scrap Collection Point",
-        address: addressParts.join(", ") || tags["addr:full"] || "",
+        name: shopName || "Unnamed recycling location",
+        address: address || "Address not provided by OpenStreetMap",
         phone: tags.phone || tags["contact:phone"] || "",
         acceptedMaterials,
         buyingPriceNote: "",
