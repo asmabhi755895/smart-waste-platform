@@ -5,9 +5,8 @@ import { asyncHandler } from "../utils/asyncHandler.js";
 const router = Router();
 
 const OVERPASS_SERVERS = [
-  "https://overpass.kumi.systems/api/interpreter",
   "https://overpass.private.coffee/api/interpreter",
-  "https://overpass-api.de/api/interpreter"
+  "https://maps.vk.com/osm/tools/overpass/api/interpreter"
 ];
 
 function isValidCoordinates(lat, lng) {
@@ -74,8 +73,8 @@ router.get("/discover", asyncHandler(async (req, res) => {
       });
 
       if (!response.ok) {
-        const detail = (await response.text().catch(() => "")).slice(0, 300);
-        errors.push(`${endpoint}: HTTP ${response.status} ${detail}`);
+        const retryAfter = response.headers.get("retry-after");
+        errors.push(`${endpoint}: HTTP ${response.status}${retryAfter ? ` (Retry-After: ${retryAfter})` : ""}`);
         continue;
       }
 
@@ -124,6 +123,7 @@ router.get("/discover", asyncHandler(async (req, res) => {
 
       return {
         _id: `osm-${element.type}-${element.id}`,
+        id: `osm-${element.type}-${element.id}`,
         name: tags.name || tags.brand || "Recycling / Scrap Collection Point",
         address: addressParts.join(", ") || tags["addr:full"] || "",
         phone: tags.phone || tags["contact:phone"] || "",
@@ -138,6 +138,7 @@ router.get("/discover", asyncHandler(async (req, res) => {
         },
         latitude: shopLat,
         longitude: shopLng,
+        mapsUrl: `https://www.google.com/maps/search/?api=1&query=${shopLat},${shopLng}`,
         distanceKm: Number(haversineKm(lat, lng, shopLat, shopLng).toFixed(2))
       };
     })
