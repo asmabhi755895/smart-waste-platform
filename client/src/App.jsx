@@ -10,14 +10,24 @@ const categories = ["Plastic","Paper","Metal","Glass","Electronic Waste","Furnit
 
 function App(){
   const [user,setUser] = useState(getUser());
+  const [mobileMenuOpen,setMobileMenuOpen] = useState(false);
   const login = (token,u)=>{setSession(token,u);setUser(u);};
-  const logout = ()=>{clearSession();setUser(null);};
+  const logout = ()=>{clearSession();setUser(null);setMobileMenuOpen(false);};
+  const closeMobileMenu = ()=>setMobileMenuOpen(false);
   return <AuthContext.Provider value={{user,login,logout}}>
-    <header className="topbar"><Link className="brand" to="/">♻ EcoWaste</Link><nav>
-      <NavLink to="/disposal">Disposal Guide</NavLink><NavLink to="/sell-waste">Sell Waste</NavLink><NavLink to="/marketplace">Marketplace</NavLink>
-      {user && <NavLink to="/my-listings">My Listings</NavLink>}
-      {user && <NavLink to="/messages">Messages</NavLink>}
-    </nav><div className="account">{user ? <><span>{user.name}</span><button className="small ghost" onClick={logout}>Logout</button></> : <><Link to="/login">Login</Link><Link className="button small" to="/register">Register</Link></>}</div></header>
+    <header className="topbar">
+      <Link className="brand" to="/" onClick={closeMobileMenu}><span className="brand-mark">♻</span><span>Eco<span>Loop</span><small>SMART WASTE PLATFORM</small></span></Link>
+      <button className="mobile-menu-toggle" type="button" aria-label={mobileMenuOpen ? "Close navigation menu" : "Open navigation menu"} aria-expanded={mobileMenuOpen} onClick={()=>setMobileMenuOpen(v=>!v)}>{mobileMenuOpen ? "✕" : "☰"}</button>
+      <nav className={mobileMenuOpen ? "site-nav open" : "site-nav"}>
+        <NavLink to="/disposal" onClick={closeMobileMenu}>Disposal Guide</NavLink>
+        <NavLink to="/sell-waste" onClick={closeMobileMenu}>Sell Waste</NavLink>
+        <NavLink to="/marketplace" onClick={closeMobileMenu}>Marketplace</NavLink>
+        {user && <NavLink to="/my-listings" onClick={closeMobileMenu}>My Listings</NavLink>}
+        {user && <NavLink to="/messages" onClick={closeMobileMenu}>Messages</NavLink>}
+        <div className="mobile-account-links">{user ? <><span>{user.name}</span><button className="small ghost" onClick={logout}>Logout</button></> : <><Link to="/login" onClick={closeMobileMenu}>Login</Link><Link className="button small" to="/register" onClick={closeMobileMenu}>Register</Link></>}</div>
+      </nav>
+      <div className="account desktop-account">{user ? <><span>{user.name}</span><button className="small ghost" onClick={logout}>Logout</button></> : <><Link to="/login">Login</Link><Link className="button small" to="/register">Register</Link></>}</div>
+    </header>
     <main><Routes>
       <Route path="/" element={<Home/>}/>
       <Route path="/disposal" element={<ProtectedRoute><Disposal/></ProtectedRoute>}/>
