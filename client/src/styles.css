@@ -239,3 +239,13 @@ label { color: #344a3d; font-weight: 700; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { scroll-behavior: auto !important; transition-duration: .01ms !important; animation-duration: .01ms !important; }
 }
+/* Fix mobile navigation visibility */
+@media (max-width: 700px) {
+  .topbar .site-nav {
+    display: none;
+  }
+
+  .topbar .site-nav.open {
+    display: flex;
+  }
+}
