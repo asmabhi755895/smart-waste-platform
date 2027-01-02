@@ -54,20 +54,270 @@ function Disposal(){
 }
 function InfoList({title,items=[]}){return <div><h3>{title}</h3>{items.length?<ul>{items.map((x,i)=><li key={i}>{x}</li>)}</ul>:<p className="muted">No information added yet.</p>}</div>}
 
-function SellWaste(){
-  const [items,setItems]=useState([]),[chosen,setChosen]=useState(""),[lat,setLat]=useState(""),[lng,setLng]=useState(""),[radius,setRadius]=useState("10"),[results,setResults]=useState([]),[message,setMessage]=useState("");
-  useEffect(()=>{api("/waste").then(d=>setItems(d.items)).catch(e=>setMessage(e.message));},[]);
-  function locate(){if(!navigator.geolocation){setMessage("Geolocation is unavailable. Enter coordinates manually.");return;}navigator.geolocation.getCurrentPosition(pos=>{setLat(String(pos.coords.latitude));setLng(String(pos.coords.longitude));setMessage("Location captured.");},()=>setMessage("Location permission denied. Enter coordinates manually."));}
-  async function search(e){e.preventDefault();try{const d=await api(`/agencies/nearby?lat=${lat}&lng=${lng}&material=${encodeURIComponent(chosen)}&radiusKm=${radius}`);setResults(d.agencies);setMessage(d.agencies.length?"Results found. Confirm material acceptance with each agency.":"No matching agencies found in this radius.");}catch(err){setMessage(err.message);}}
-  const item=items.find(x=>x._id===chosen);
-  return <section><PageTitle title="Sell Waste" subtitle="Find possible scrap buyers and recycling centres near your location."/>
-    <div className="card form-card"><label>Choose material or item<select value={chosen} onChange={e=>setChosen(e.target.value)}><option value="">Select waste item</option>{items.map(i=><option key={i._id} value={i._id}>{i.itemName} — {i.material}</option>)}</select></label>
-      {item&&<div className="subcard"><b>{item.itemName}</b><p>{item.buyerType||"Potential scrap or recycling buyer"}</p><InfoList title="Preparation" items={item.sellingPreparation}/><p>{item.priceNote}</p></div>}
-      <button type="button" className="secondary" onClick={locate}>Use my current location</button>
-      <form onSubmit={search} className="form-grid"><label>Latitude<input required value={lat} onChange={e=>setLat(e.target.value)} placeholder="e.g. 10.7867"/></label><label>Longitude<input required value={lng} onChange={e=>setLng(e.target.value)} placeholder="e.g. 76.6548"/></label><label>Radius (km)<input type="number" min="1" max="100" value={radius} onChange={e=>setRadius(e.target.value)}/></label><button disabled={!chosen}>Find agencies</button></form><p className="muted">{message}</p>
-    </div>
-    <div className="agency-grid">{results.map(a=><article className="card" key={a._id}><div className="row-between"><h3>{a.name}</h3><span className={a.verified?"tag":"tag warning"}>{a.verified?"Verified":"Unverified"}</span></div><p>{a.address}</p><p><b>Distance:</b> {a.distanceKm} km</p><p><b>Materials:</b> {a.acceptedMaterials.join(", ")}</p><p>{a.phone||"Phone not available"}</p><p className="muted">{a.buyingPriceNote}</p></article>)}</div>
-  </section>;
+
+function SellWaste() {
+  const [items, setItems] = useState([]);
+  const [chosen, setChosen] = useState("");
+  const [lat, setLat] = useState("");
+  const [lng, setLng] = useState("");
+  const [radius, setRadius] = useState("10");
+  const [results, setResults] = useState([]);
+  const [message, setMessage] = useState("");
+  const [loading, setLoading] = useState(false);
+
+  useEffect(() => {
+    api("/waste")
+      .then(d => setItems(d.items || []))
+      .catch(e => setMessage(e.message));
+  }, []);
+
+  const item = items.find(x => x._id === chosen);
+
+  function locate() {
+    if (!navigator.geolocation) {
+      setMessage("Your browser does not support location detection.");
+      return;
+    }
+
+    setLoading(true);
+    setMessage("Detecting your location...");
+
+    navigator.geolocation.getCurrentPosition(
+      pos => {
+        setLat(String(pos.coords.latitude));
+        setLng(String(pos.coords.longitude));
+        setMessage("Location captured. Select Find Nearby Shops.");
+        setLoading(false);
+      },
+      error => {
+        setLoading(false);
+        setMessage(
+          error.code === 1
+            ? "Location permission denied. Allow location access or enter coordinates manually."
+            : "Unable to detect location. Try again or enter coordinates manually."
+        );
+      },
+      { enableHighAccuracy: true, timeout: 15000, maximumAge: 60000 }
+    );
+  }
+
+  async function search(e) {
+    e.preventDefault();
+
+    if (!item) {
+      setMessage("Please select a waste item.");
+      return;
+    }
+
+    if (!lat || !lng) {
+      setMessage("Please detect or enter your location first.");
+      return;
+    }
+
+    setLoading(true);
+    setResults([]);
+    setMessage("Searching nearby scrap shops and recycling centres...");
+
+    try {
+      const material = item.material || item.category || item.itemName;
+
+      const d = await api(
+        `/agencies/discover?lat=${encodeURIComponent(lat)}&lng=${encodeURIComponent(lng)}&material=${encodeURIComponent(material)}&radiusKm=${radius}`
+      );
+
+      setResults(d.shops || []);
+
+      setMessage(
+        d.count
+          ? `${d.count} possible facilities found within ${radius} km. Confirm material acceptance directly with each shop.`
+          : `No mapped facilities found within ${radius} km. Try increasing the search radius.`
+      );
+    } catch (err) {
+      setMessage(err.message || "Unable to search nearby shops. Please try again.");
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  return (
+    <section>
+      <PageTitle
+        title="Sell Waste"
+        subtitle="Discover nearby scrap dealers and recycling centres without manually searching for them."
+      />
+
+      <div className="card form-card">
+        <label>
+          Choose waste material
+          <select
+            value={chosen}
+            onChange={e => {
+              setChosen(e.target.value);
+              setResults([]);
+              setMessage("");
+            }}
+          >
+            <option value="">Select waste item</option>
+            {items.map(i => (
+              <option key={i._id} value={i._id}>
+                {i.itemName} — {i.material}
+              </option>
+            ))}
+          </select>
+        </label>
+
+        {item && (
+          <div className="subcard">
+            <b>{item.itemName}</b>
+            <p>{item.buyerType || "Potential scrap or recycling buyer"}</p>
+            <InfoList
+              title="Preparation"
+              items={item.sellingPreparation}
+            />
+            <p>{item.priceNote}</p>
+          </div>
+        )}
+
+        <button
+          type="button"
+          className="secondary"
+          onClick={locate}
+          disabled={loading}
+        >
+          {loading ? "Please wait..." : "Use my current location"}
+        </button>
+
+        <form onSubmit={search} className="form-grid">
+          <label>
+            Latitude
+            <input
+              required
+              type="number"
+              step="any"
+              value={lat}
+              onChange={e => setLat(e.target.value)}
+              placeholder="Enter latitude"
+            />
+          </label>
+
+          <label>
+            Longitude
+            <input
+              required
+              type="number"
+              step="any"
+              value={lng}
+              onChange={e => setLng(e.target.value)}
+              placeholder="Enter longitude"
+            />
+          </label>
+
+          <label>
+            Search radius
+            <select
+              value={radius}
+              onChange={e => setRadius(e.target.value)}
+            >
+              <option value="5">5 km</option>
+              <option value="10">10 km</option>
+              <option value="25">25 km</option>
+              <option value="50">50 km</option>
+              <option value="100">100 km</option>
+            </select>
+          </label>
+
+          <button type="submit" disabled={loading || !chosen}>
+            {loading ? "Searching..." : "Find Nearby Shops"}
+          </button>
+        </form>
+
+        {message && <p className="muted">{message}</p>}
+      </div>
+
+      {results.length > 0 && (
+        <>
+          <h2>Nearby Shops ({results.length})</h2>
+
+          <div className="agency-grid">
+            {results.map(shop => (
+              <article className="card" key={shop.id}>
+                <div className="row-between">
+                  <h3>{shop.name}</h3>
+<span className="tag">
+  Map listing
+</span>
+                </div>
+
+                <p>
+  <b>Location:</b>{" "}
+  {shop.address !== "Address not available"
+    ? shop.address
+    : "Location available on Google Maps"}
+</p>
+
+                <p>
+                  <b>Distance:</b> {shop.distanceKm} km
+                </p>
+<p>
+  <b>Material acceptance:</b>{" "}
+  {shop.materialMatch === "tagged_match"
+    ? "Material listed in OpenStreetMap"
+    : "Contact shop to confirm"}
+</p>
+
+<p>
+  <b>Phone:</b>{" "}
+  {shop.phone ? (
+    <a href={`tel:${shop.phone}`}>{shop.phone}</a>
+  ) : (
+    <a
+      href={`https://www.google.com/search?q=${encodeURIComponent(
+        shop.name + " phone number"
+      )}`}
+      target="_blank"
+      rel="noopener noreferrer"
+    >
+      Find contact details
+    </a>
+  )}
+</p>
+                {shop.openingHours && (
+                  <p>
+                    <b>Opening hours:</b> {shop.openingHours}
+                  </p>
+                )}
+
+                {shop.website && (
+                  <p>
+                    <a
+                      href={shop.website}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                    >
+                      Visit website
+                    </a>
+                  </p>
+                )}
+
+                <p className="muted">
+                  Source: OpenStreetMap
+                </p>
+
+<a
+  className="secondary"
+  href={shop.mapsUrl}
+  target="_blank"
+  rel="noopener noreferrer"
+>
+  View on Google Maps
+</a>
+              </article>
+            ))}
+          </div>
+        </>
+      )}
+    </section>
+  );
 }
 
 function Marketplace(){
