@@ -11,10 +11,18 @@ const categories = ["Plastic","Paper","Metal","Glass","Electronic Waste","Furnit
 function App(){
   const [user,setUser] = useState(getUser());
   const [mobileMenuOpen,setMobileMenuOpen] = useState(false);
+  const location = useLocation();
+
+  // Always close the mobile navigation after a route change, including
+  // browser back/forward navigation on mobile devices.
+  useEffect(()=>{
+    setMobileMenuOpen(false);
+  },[location.pathname]);
   const login = (token,u)=>{setSession(token,u);setUser(u);};
   const logout = ()=>{clearSession();setUser(null);setMobileMenuOpen(false);};
+  const updateUser = (updatedUser)=>{setSession(getToken(),updatedUser);setUser(updatedUser);};
   const closeMobileMenu = ()=>setMobileMenuOpen(false);
-  return <AuthContext.Provider value={{user,login,logout}}>
+  return <AuthContext.Provider value={{user,login,logout,updateUser}}>
     <header className="topbar">
       <Link className="brand" to="/" onClick={closeMobileMenu}><span className="brand-mark">♻</span><span>Eco<span>Loop</span><small>SMART WASTE PLATFORM</small></span></Link>
       <button className="mobile-menu-toggle" type="button" aria-label={mobileMenuOpen ? "Close navigation menu" : "Open navigation menu"} aria-expanded={mobileMenuOpen} onClick={()=>setMobileMenuOpen(v=>!v)}>{mobileMenuOpen ? "✕" : "☰"}</button>
@@ -24,9 +32,10 @@ function App(){
         <NavLink to="/marketplace" onClick={closeMobileMenu}>Marketplace</NavLink>
         {user && <NavLink to="/my-listings" onClick={closeMobileMenu}>My Listings</NavLink>}
         {user && <NavLink to="/messages" onClick={closeMobileMenu}>Messages</NavLink>}
+        {user && <NavLink to="/profile" onClick={closeMobileMenu}>Profile</NavLink>}
         <div className="mobile-account-links">{user ? <><span>{user.name}</span><button className="small ghost" onClick={logout}>Logout</button></> : <><Link to="/login" onClick={closeMobileMenu}>Login</Link><Link className="button small" to="/register" onClick={closeMobileMenu}>Register</Link></>}</div>
       </nav>
-      <div className="account desktop-account">{user ? <><span>{user.name}</span><button className="small ghost" onClick={logout}>Logout</button></> : <><Link to="/login">Login</Link><Link className="button small" to="/register">Register</Link></>}</div>
+      <div className="account desktop-account">{user ? <><Link to="/profile">{user.name}</Link><button className="small ghost" onClick={logout}>Logout</button></> : <><Link to="/login">Login</Link><Link className="button small" to="/register">Register</Link></>}</div>
     </header>
     <main><Routes>
       <Route path="/" element={<Home/>}/>
@@ -36,6 +45,7 @@ function App(){
       <Route path="/listing/:id" element={<ProtectedRoute><ListingDetail/></ProtectedRoute>}/>
       <Route path="/my-listings" element={<ProtectedRoute><MyListings/></ProtectedRoute>}/>
       <Route path="/messages" element={<ProtectedRoute><Messages/></ProtectedRoute>}/>
+      <Route path="/profile" element={<ProtectedRoute><Profile/></ProtectedRoute>}/>
       <Route path="/messages/:id" element={<ProtectedRoute><Chat/></ProtectedRoute>}/>
       <Route path="/login" element={<AuthPage mode="login"/>}/><Route path="/register" element={<AuthPage mode="register"/>}/><Route path="/forgot-password" element={<ForgotPassword/>}/>
       <Route path="*" element={<section className="panel"><h2>Page not found</h2><Link to="/">Go home</Link></section>}/>
@@ -77,16 +87,6 @@ function Disposal(){
   }
   useEffect(()=>{search();},[]);
 
-  function selectDisposalItem(item){
-    setSelected(item);
-    // On phones, bring the guide panel into view immediately after selection.
-    if (window.matchMedia("(max-width: 850px)").matches) {
-      requestAnimationFrame(()=>{
-        document.querySelector(".disposal-detail-panel")?.scrollIntoView({behavior:"smooth",block:"start"});
-      });
-    }
-  }
-
   const categoryNames=["All",...new Set(items.map(i=>i.category).filter(Boolean))];
   const visibleItems=activeCategory==="All"?items:items.filter(i=>i.category===activeCategory);
   const categoryIcon=(category="")=>({Plastic:"♻️",Paper:"📄",Metal:"🔩",Glass:"🫙","Electronic Waste":"🔌",Furniture:"🪑",Organic:"🍃",Other:"📦"}[category]||"♻️");
@@ -119,7 +119,7 @@ function Disposal(){
     <div className="disposal-results-heading"><div><span className="disposal-kicker">BROWSE MATERIALS</span><h2>{activeCategory==="All"?"Disposal library":activeCategory+" guide"}</h2></div><span className="disposal-result-count">{visibleItems.length} results</span></div>
     {loading?<div className="disposal-empty"><span className="disposal-empty-icon">↻</span><h3>Loading disposal guide…</h3><p>Getting the latest waste items and recommendations.</p></div>:visibleItems.length?<div className="disposal-content-grid">
       <div className="disposal-item-grid">
-        {visibleItems.map(i=><button type="button" className={`disposal-item-card ${selected?._id===i._id?"selected":""}`} key={i._id} onClick={()=>selectDisposalItem(i)} aria-pressed={selected?._id===i._id}>
+        {visibleItems.map(i=><button type="button" className={`disposal-item-card ${selected?._id===i._id?"selected":""}`} key={i._id} onClick={()=>setSelected(i)} aria-pressed={selected?._id===i._id}>
           <span className="disposal-item-icon">{categoryIcon(i.category)}</span>
           <span className="disposal-item-copy"><b>{i.itemName}</b><small>{i.category} · {i.material}</small></span>
           <span className="disposal-item-arrow" aria-hidden="true">›</span>
@@ -564,6 +564,69 @@ function Chat(){
   async function send(e){e.preventDefault();try{const d=await api(`/conversations/${id}/messages`,{method:"POST",body:JSON.stringify({body})});setData(old=>({...old,messages:[...old.messages.filter(m=>m._id!==d.message._id),d.message]}));setBody("");}catch(e){setError(e.message);}}
   if(!user)return <AuthRequired/>;
   return <section><PageTitle title="Private Chat" subtitle={data?.conversation?.listing?.title||"Conversation"}/><div className="chatbox">{data?.messages.map(m=><div className={`bubble ${String(m.sender?._id)===String(user.id)?"mine":""}`} key={m._id}><b>{m.sender?.name}</b><p>{m.body}</p><small>{new Date(m.createdAt).toLocaleString()}</small></div>)}</div>{error&&<p className="error">{error}</p>}<form className="inline-form" onSubmit={send}><input value={body} onChange={e=>setBody(e.target.value)} maxLength="3000" placeholder="Write a message..." required/><button>Send</button></form></section>;
+}
+
+function Profile(){
+  const {user,updateUser}=useAuth();
+  const [name,setName]=useState(user?.name||"");
+  const [currentPassword,setCurrentPassword]=useState("");
+  const [newPassword,setNewPassword]=useState("");
+  const [confirmPassword,setConfirmPassword]=useState("");
+  const [nameBusy,setNameBusy]=useState(false);
+  const [passwordBusy,setPasswordBusy]=useState(false);
+  const [nameMessage,setNameMessage]=useState("");
+  const [passwordMessage,setPasswordMessage]=useState("");
+  const [nameError,setNameError]=useState("");
+  const [passwordError,setPasswordError]=useState("");
+
+  async function saveName(e){
+    e.preventDefault();setNameBusy(true);setNameMessage("");setNameError("");
+    try{
+      const d=await api("/auth/profile",{method:"PATCH",body:JSON.stringify({name})});
+      updateUser(d.user);
+      setName(d.user.name);
+      setNameMessage("Your name has been updated.");
+    }catch(err){setNameError(err.message||"Unable to update your name.");}
+    finally{setNameBusy(false);}
+  }
+
+  async function changePassword(e){
+    e.preventDefault();setPasswordMessage("");setPasswordError("");
+    if(newPassword.length<8){setPasswordError("New password must be at least 8 characters.");return;}
+    if(newPassword!==confirmPassword){setPasswordError("New passwords do not match.");return;}
+    setPasswordBusy(true);
+    try{
+      const d=await api("/auth/change-password",{method:"PATCH",body:JSON.stringify({currentPassword,newPassword})});
+      setPasswordMessage(d.message||"Password changed successfully.");
+      setCurrentPassword("");setNewPassword("");setConfirmPassword("");
+    }catch(err){setPasswordError(err.message||"Unable to change password.");}
+    finally{setPasswordBusy(false);}
+  }
+
+  return <section className="auth-wrap">
+    <div className="card form-card stack">
+      <PageTitle title="My Profile" subtitle="Manage your EcoLoop account details and password."/>
+      <form className="stack" onSubmit={saveName}>
+        <h2>Personal information</h2>
+        <label>Full name<input value={name} onChange={e=>setName(e.target.value)} maxLength="80" required/></label>
+        <label>Email address<input type="email" value={user?.email||""} readOnly disabled/></label>
+        <p className="muted">Your registered email address cannot be changed.</p>
+        {nameMessage&&<p className="notice" role="status">{nameMessage}</p>}
+        {nameError&&<p className="error" role="alert">{nameError}</p>}
+        <button disabled={nameBusy||!name.trim()||name.trim()===user?.name}>{nameBusy?"Saving…":"Save name"}</button>
+      </form>
+      <hr/>
+      <form className="stack" onSubmit={changePassword}>
+        <h2>Change password</h2>
+        <label>Current password<input type="password" autoComplete="current-password" value={currentPassword} onChange={e=>setCurrentPassword(e.target.value)} required/></label>
+        <label>New password<input type="password" autoComplete="new-password" minLength="8" value={newPassword} onChange={e=>setNewPassword(e.target.value)} required/></label>
+        <label>Confirm new password<input type="password" autoComplete="new-password" minLength="8" value={confirmPassword} onChange={e=>setConfirmPassword(e.target.value)} required/></label>
+        {passwordMessage&&<p className="notice" role="status">{passwordMessage}</p>}
+        {passwordError&&<p className="error" role="alert">{passwordError}</p>}
+        <button disabled={passwordBusy}>{passwordBusy?"Updating…":"Change password"}</button>
+      </form>
+    </div>
+  </section>;
 }
 
 function AuthPage({mode}){
