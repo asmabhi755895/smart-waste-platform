@@ -19,7 +19,6 @@ import Conversation from "./models/Conversation.js";
 import dns from "node:dns";
 
 dns.setServers(["8.8.8.8", "8.8.4.4"]);
-dns.setDefaultResultOrder("ipv4first");
 const app = express();
 const server = http.createServer(app);
 const allowedOrigins = (process.env.CLIENT_URL || "http://localhost:5173").split(",").map(s => s.trim());
