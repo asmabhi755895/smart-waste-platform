@@ -38,12 +38,54 @@ router.get("/discover", asyncHandler(async (req, res) => {
 
   let response;
   try {
-    response = await fetch("https://overpass-api.de/api/interpreter", {
+const overpassServers = [
+  "https://overpass.kumi.systems/api/interpreter",
+  "https://overpass.private.coffee/api/interpreter",
+  "https://overpass-api.de/api/interpreter"
+];
+
+let lastError;
+
+for (const server of overpassServers) {
+  try {
+    response = await fetch(server, {
       method: "POST",
-      headers: { "Content-Type": "application/x-www-form-urlencoded" },
+      headers: {
+        "Content-Type": "application/x-www-form-urlencoded",
+        "User-Agent": "EcoLoop/1.0"
+      },
       body: new URLSearchParams({ data: overpassQuery }),
-      signal: AbortSignal.timeout(30_000)
+      signal: AbortSignal.timeout(25000)
     });
+
+    if (response.ok) break;
+
+    lastError = new Error(
+      `Overpass server ${server} returned ${response.status}`
+    );
+
+    console.error(lastError.message);
+  } catch (error) {
+    lastError = error;
+    console.error(`Overpass server failed: ${server}`, error.message);
+  }
+
+  response = null;
+}
+
+if (!response) {
+  console.error("All Overpass servers failed:", lastError);
+
+  return res.status(502).json({
+    message: "Nearby shop discovery is temporarily unavailable. Please try again."
+  });
+}
+
+if (!response.ok) {
+  return res.status(502).json({
+    message: "Map service is temporarily unavailable. Please try again."
+  });
+}
   } catch (error) {
     console.error("OpenStreetMap Overpass request failed:", error);
     return res.status(502).json({
