@@ -200,7 +200,7 @@ function SellWaste() {
         `/agencies/discover?lat=${encodeURIComponent(lat)}&lng=${encodeURIComponent(lng)}&material=${encodeURIComponent(material)}&radiusKm=${radius}`
       );
 
-      setResults(d.shops || []);
+      setResults(d.agencies || []);
 
       setMessage(
         d.count
