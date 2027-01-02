@@ -325,32 +325,3 @@ label { color: #344a3d; font-weight: 700; }
   .disposal-item-card { min-height: 72px; padding: 11px; }
   .disposal-detail-panel { padding: 18px; border-radius: 16px; }
 }
-
-
-/* Mobile navigation and disposal guide ordering fixes */
-@media (max-width: 700px) {
-  .topbar { position: relative; z-index: 1000; flex-wrap: nowrap; }
-  .site-nav {
-    display: none;
-    position: absolute;
-    top: 100%;
-    left: 0;
-    right: 0;
-    z-index: 1001;
-    order: initial;
-    width: auto;
-    flex: none;
-    max-height: calc(100dvh - 145px);
-    overflow-y: auto;
-    padding: 10px 16px 16px;
-    border: 1px solid rgba(255,255,255,.14);
-    border-top: 1px solid rgba(255,255,255,.14);
-    border-radius: 0 0 16px 16px;
-    background: #123f32;
-    box-shadow: 0 14px 28px rgba(0,0,0,.22);
-  }
-  .site-nav.open { display: flex; }
-}
-@media (max-width: 850px) {
-  .disposal-content-grid.has-selection .disposal-detail-panel { order: -1; scroll-margin-top: 14px; }
-}

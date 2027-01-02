@@ -1,4 +1,4 @@
-import { useEffect, useState, useRef, createContext, useContext } from "react";
+import { useEffect, useState, createContext, useContext } from "react";
 import { Routes, Route, Link, NavLink, useNavigate, useParams, useLocation, Navigate } from "react-router-dom";
 import { io } from "socket.io-client";
 import { api, getUser, setSession, clearSession, getToken, imageUrl, SOCKET_URL } from "./api";
@@ -11,8 +11,6 @@ const categories = ["Plastic","Paper","Metal","Glass","Electronic Waste","Furnit
 function App(){
   const [user,setUser] = useState(getUser());
   const [mobileMenuOpen,setMobileMenuOpen] = useState(false);
-  const location = useLocation();
-  useEffect(()=>{ setMobileMenuOpen(false); },[location.pathname]);
   const login = (token,u)=>{setSession(token,u);setUser(u);};
   const logout = ()=>{clearSession();setUser(null);setMobileMenuOpen(false);};
   const closeMobileMenu = ()=>setMobileMenuOpen(false);
@@ -60,7 +58,6 @@ function Disposal(){
   const [error,setError]=useState("");
   const [loading,setLoading]=useState(false);
   const [activeCategory,setActiveCategory]=useState("All");
-  const detailPanelRef=useRef(null);
 
   async function search(e){
     e?.preventDefault();
@@ -79,11 +76,6 @@ function Disposal(){
     }
   }
   useEffect(()=>{search();},[]);
-  useEffect(()=>{
-    if(selected && window.innerWidth<=850){
-      requestAnimationFrame(()=>detailPanelRef.current?.scrollIntoView({behavior:"smooth",block:"start"}));
-    }
-  },[selected]);
 
   const categoryNames=["All",...new Set(items.map(i=>i.category).filter(Boolean))];
   const visibleItems=activeCategory==="All"?items:items.filter(i=>i.category===activeCategory);
@@ -115,7 +107,7 @@ function Disposal(){
     </div>
 
     <div className="disposal-results-heading"><div><span className="disposal-kicker">BROWSE MATERIALS</span><h2>{activeCategory==="All"?"Disposal library":activeCategory+" guide"}</h2></div><span className="disposal-result-count">{visibleItems.length} results</span></div>
-    {loading?<div className="disposal-empty"><span className="disposal-empty-icon">↻</span><h3>Loading disposal guide…</h3><p>Getting the latest waste items and recommendations.</p></div>:visibleItems.length?<div className={`disposal-content-grid ${selected?"has-selection":""}`}>
+    {loading?<div className="disposal-empty"><span className="disposal-empty-icon">↻</span><h3>Loading disposal guide…</h3><p>Getting the latest waste items and recommendations.</p></div>:visibleItems.length?<div className="disposal-content-grid">
       <div className="disposal-item-grid">
         {visibleItems.map(i=><button type="button" className={`disposal-item-card ${selected?._id===i._id?"selected":""}`} key={i._id} onClick={()=>setSelected(i)} aria-pressed={selected?._id===i._id}>
           <span className="disposal-item-icon">{categoryIcon(i.category)}</span>
@@ -123,7 +115,7 @@ function Disposal(){
           <span className="disposal-item-arrow" aria-hidden="true">›</span>
         </button>)}
       </div>
-      <aside ref={detailPanelRef} className="disposal-detail-panel" aria-live="polite">
+      <aside className="disposal-detail-panel" aria-live="polite">
         {selected?<>
           <div className="disposal-detail-top"><span className="disposal-item-icon large">{categoryIcon(selected.category)}</span><span className="tag">{selected.category}</span></div>
           <h2>{selected.itemName}</h2>
