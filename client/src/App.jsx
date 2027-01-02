@@ -52,14 +52,79 @@ function Home(){const {user}=useAuth();return <><section className="hero"><span 
 function Feature({icon,title,text,to}){return <Link className="feature card" to={to}><span className="feature-icon">{icon}</span><h2>{title}</h2><p>{text}</p><b>Open feature →</b></Link>}
 
 function Disposal(){
-  const [q,setQ]=useState(""); const [items,setItems]=useState([]); const [selected,setSelected]=useState(null); const [error,setError]=useState("");
-  async function search(e){e?.preventDefault();try{const d=await api(`/waste?q=${encodeURIComponent(q)}`);setItems(d.items);setSelected(null);setError("");}catch(err){setError(err.message);}}
+  const [q,setQ]=useState("");
+  const [items,setItems]=useState([]);
+  const [selected,setSelected]=useState(null);
+  const [error,setError]=useState("");
+  const [loading,setLoading]=useState(false);
+  const [activeCategory,setActiveCategory]=useState("All");
+
+  async function search(e){
+    e?.preventDefault();
+    setLoading(true);
+    setError("");
+    try{
+      const d=await api(`/waste?q=${encodeURIComponent(q.trim())}`);
+      const nextItems=Array.isArray(d.items)?d.items:[];
+      setItems(nextItems);
+      setSelected(null);
+      setActiveCategory("All");
+    }catch(err){
+      setError(err.message||"Unable to load disposal guide items.");
+    }finally{
+      setLoading(false);
+    }
+  }
   useEffect(()=>{search();},[]);
-  return <section><PageTitle title="Disposal Guide" subtitle="Find an item and learn how to handle it responsibly."/>
-    <form className="searchbar" onSubmit={search}><input value={q} onChange={e=>setQ(e.target.value)} placeholder="Search plastic bottle, newspaper, battery..."/><button>Search</button></form>
-    {error&&<p className="error">{error}</p>}
-    <div className="two-col"><div className="list">{items.map(i=><button className={`list-item ${selected?._id===i._id?"active":""}`} key={i._id} onClick={()=>setSelected(i)}><b>{i.itemName}</b><small>{i.category} · {i.material}</small></button>)}</div>
-    {selected?<div className="card detail"><span className="tag">{selected.category}</span><h2>{selected.itemName}</h2><p><b>Material:</b> {selected.material}</p><p><b>Recyclable:</b> {selected.recyclable?"Usually yes, subject to local collection rules":"Not generally / depends on local facilities"}</p><InfoList title="Disposal steps" items={selected.disposalSteps}/><InfoList title="Precautions" items={selected.precautions}/><InfoList title="Reuse ideas" items={selected.reuseIdeas}/></div>:<div className="card empty">Choose an item from the results to view its guide.</div>}</div>
+
+  const categoryNames=["All",...new Set(items.map(i=>i.category).filter(Boolean))];
+  const visibleItems=activeCategory==="All"?items:items.filter(i=>i.category===activeCategory);
+  const categoryIcon=(category="")=>({Plastic:"♻️",Paper:"📄",Metal:"🔩",Glass:"🫙","Electronic Waste":"🔌",Furniture:"🪑",Organic:"🍃",Other:"📦"}[category]||"♻️");
+
+  return <section className="disposal-page">
+    <div className="disposal-hero">
+      <div className="disposal-hero-copy">
+        <span className="disposal-kicker">WASTE SMARTER · LIVE GREENER</span>
+        <h1>Give every item<br/><span>a better next life.</span></h1>
+        <p>Find clear guidance on recycling, safe disposal and reuse. Search for an item to get started.</p>
+        <div className="disposal-hero-points"><span>✓ Simple instructions</span><span>✓ Safer disposal</span><span>✓ Reuse ideas</span></div>
+      </div>
+      <div className="disposal-hero-art" aria-hidden="true"><span className="disposal-art-orbit orbit-one"/><span className="disposal-art-orbit orbit-two"/><span className="disposal-art-leaf">♻</span><span className="disposal-art-caption">SMALL ACTIONS<br/>MAKE A BIG CHANGE</span></div>
+    </div>
+
+    <div className="disposal-search-panel">
+      <div className="disposal-section-heading"><div><span className="disposal-kicker">EXPLORE THE GUIDE</span><h2>What would you like to dispose of?</h2></div><span className="disposal-count">{items.length} {items.length===1?"item":"items"} available</span></div>
+      <form className="disposal-search" onSubmit={search}>
+        <span className="disposal-search-icon" aria-hidden="true">⌕</span>
+        <input value={q} onChange={e=>setQ(e.target.value)} aria-label="Search waste items" placeholder="Try plastic bottle, newspaper, battery…"/>
+        {q&&<button type="button" className="disposal-clear" onClick={()=>setQ("")} aria-label="Clear search">×</button>}
+        <button type="submit" disabled={loading}>{loading?"Searching…":"Search guide"}</button>
+      </form>
+      {error&&<p className="error" role="alert">{error}</p>}
+      <div className="disposal-category-row" aria-label="Filter by waste category">
+        {categoryNames.map(category=><button type="button" key={category} className={`disposal-category-chip ${activeCategory===category?"active":""}`} onClick={()=>setActiveCategory(category)}>{category!=="All"&&<span>{categoryIcon(category)}</span>}{category}</button>)}
+      </div>
+    </div>
+
+    <div className="disposal-results-heading"><div><span className="disposal-kicker">BROWSE MATERIALS</span><h2>{activeCategory==="All"?"Disposal library":activeCategory+" guide"}</h2></div><span className="disposal-result-count">{visibleItems.length} results</span></div>
+    {loading?<div className="disposal-empty"><span className="disposal-empty-icon">↻</span><h3>Loading disposal guide…</h3><p>Getting the latest waste items and recommendations.</p></div>:visibleItems.length?<div className="disposal-content-grid">
+      <div className="disposal-item-grid">
+        {visibleItems.map(i=><button type="button" className={`disposal-item-card ${selected?._id===i._id?"selected":""}`} key={i._id} onClick={()=>setSelected(i)} aria-pressed={selected?._id===i._id}>
+          <span className="disposal-item-icon">{categoryIcon(i.category)}</span>
+          <span className="disposal-item-copy"><b>{i.itemName}</b><small>{i.category} · {i.material}</small></span>
+          <span className="disposal-item-arrow" aria-hidden="true">›</span>
+        </button>)}
+      </div>
+      <aside className="disposal-detail-panel" aria-live="polite">
+        {selected?<>
+          <div className="disposal-detail-top"><span className="disposal-item-icon large">{categoryIcon(selected.category)}</span><span className="tag">{selected.category}</span></div>
+          <h2>{selected.itemName}</h2>
+          <p className="disposal-material-line">Material: <b>{selected.material}</b></p>
+          <div className={`disposal-recycle-status ${selected.recyclable?"is-recyclable":""}`}><span>{selected.recyclable?"♻":"ⓘ"}</span><div><b>{selected.recyclable?"Usually recyclable":"Check local disposal options"}</b><small>{selected.recyclable?"Acceptance depends on local collection rules.":"Some facilities may accept this item. Check before disposal."}</small></div></div>
+          <div className="disposal-detail-sections"><InfoList title="Disposal steps" items={selected.disposalSteps}/><InfoList title="Safety precautions" items={selected.precautions}/><InfoList title="Reuse ideas" items={selected.reuseIdeas}/></div>
+        </>:<div className="disposal-detail-placeholder"><span>☝</span><h3>Select an item</h3><p>Choose a waste item from the list to see its disposal steps, safety precautions and reuse ideas.</p></div>}
+      </aside>
+    </div>:<div className="disposal-empty"><span className="disposal-empty-icon">⌕</span><h3>No matching items found</h3><p>Try another search term or choose a different category.</p><button type="button" className="secondary" onClick={()=>{setQ("");setActiveCategory("All");search();}}>Show all items</button></div>}
   </section>;
 }
 function InfoList({title,items=[]}){return <div><h3>{title}</h3>{items.length?<ul>{items.map((x,i)=><li key={i}>{x}</li>)}</ul>:<p className="muted">No information added yet.</p>}</div>}
