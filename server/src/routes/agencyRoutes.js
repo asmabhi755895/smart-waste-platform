@@ -1,24 +1,45 @@
 import { Router } from "express";
 import Agency from "../models/Agency.js";
 import { asyncHandler } from "../utils/asyncHandler.js";
+
 const router = Router();
 
+const OVERPASS_SERVERS = [
+  "https://overpass.kumi.systems/api/interpreter",
+  "https://overpass.private.coffee/api/interpreter",
+  "https://overpass-api.de/api/interpreter"
+];
 
-// Discover nearby recycling and scrap-related places from OpenStreetMap.
-// These are public map listings, not verified EcoLoop agencies.
+function isValidCoordinates(lat, lng) {
+  return Number.isFinite(lat) &&
+    Number.isFinite(lng) &&
+    Math.abs(lat) <= 90 &&
+    Math.abs(lng) <= 180;
+}
+
+function haversineKm(lat1, lng1, lat2, lng2) {
+  const radians = (degrees) => degrees * Math.PI / 180;
+  const dLat = radians(lat2 - lat1);
+  const dLng = radians(lng2 - lng1);
+
+  const a =
+    Math.sin(dLat / 2) ** 2 +
+    Math.cos(radians(lat1)) *
+    Math.cos(radians(lat2)) *
+    Math.sin(dLng / 2) ** 2;
+
+  return 6371 * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+}
+
+// Discover public recycling / scrap locations from OpenStreetMap.
+// Results are map listings and are not verified EcoLoop agencies.
 router.get("/discover", asyncHandler(async (req, res) => {
   const lat = Number(req.query.lat);
   const lng = Number(req.query.lng);
   const radiusKm = Math.min(Math.max(Number(req.query.radiusKm || 10), 1), 100);
   const material = String(req.query.material || "").trim();
 
-  if (
-    !Number.isFinite(lat) ||
-    !Number.isFinite(lng) ||
-    Math.abs(lat) > 90 ||
-    Math.abs(lng) > 180 ||
-    !material
-  ) {
+  if (!isValidCoordinates(lat, lng) || !material) {
     return res.status(400).json({
       message: "Valid lat, lng and material are required."
     });
@@ -36,125 +57,92 @@ router.get("/discover", asyncHandler(async (req, res) => {
     out center tags;
   `;
 
-  let response;
-  try {
-const overpassServers = [
-  "https://overpass.kumi.systems/api/interpreter",
-  "https://overpass.private.coffee/api/interpreter",
-  "https://overpass-api.de/api/interpreter"
-];
+  let data = null;
+  const errors = [];
 
-let lastError;
+  for (const endpoint of OVERPASS_SERVERS) {
+    try {
+      const response = await fetch(endpoint, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/x-www-form-urlencoded",
+          "Accept": "application/json",
+          "User-Agent": "EcoLoop/1.0 (nearby recycling discovery)"
+        },
+        body: new URLSearchParams({ data: overpassQuery }).toString(),
+        signal: AbortSignal.timeout(20000)
+      });
 
-for (const server of overpassServers) {
-  try {
-    response = await fetch(server, {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/x-www-form-urlencoded",
-        "User-Agent": "EcoLoop/1.0"
-      },
-      body: new URLSearchParams({ data: overpassQuery }),
-      signal: AbortSignal.timeout(25000)
-    });
+      if (!response.ok) {
+        const detail = (await response.text().catch(() => "")).slice(0, 300);
+        errors.push(`${endpoint}: HTTP ${response.status} ${detail}`);
+        continue;
+      }
 
-    if (response.ok) break;
+      const payload = await response.json();
+      if (!payload || !Array.isArray(payload.elements)) {
+        errors.push(`${endpoint}: invalid Overpass response`);
+        continue;
+      }
 
-    lastError = new Error(
-      `Overpass server ${server} returned ${response.status}`
-    );
-
-    console.error(lastError.message);
-  } catch (error) {
-    lastError = error;
-    console.error(`Overpass server failed: ${server}`, error.message);
+      data = payload;
+      break;
+    } catch (error) {
+      errors.push(`${endpoint}: ${error?.cause?.code || error.message}`);
+    }
   }
 
-  response = null;
-}
-
-if (!response) {
-  console.error("All Overpass servers failed:", lastError);
-
-  return res.status(502).json({
-    message: "Nearby shop discovery is temporarily unavailable. Please try again."
-  });
-}
-
-if (!response.ok) {
-  return res.status(502).json({
-    message: "Map service is temporarily unavailable. Please try again."
-  });
-}
-  } catch (error) {
-    console.error("OpenStreetMap Overpass request failed:", error);
+  if (!data) {
+    console.error("All OpenStreetMap Overpass endpoints failed:", errors);
     return res.status(502).json({
       message: "Nearby shop discovery is temporarily unavailable. Please try again."
     });
   }
 
-  if (!response.ok) {
-    const detail = await response.text().catch(() => "");
-    console.error("Overpass API error:", response.status, detail.slice(0, 500));
-    return res.status(502).json({
-      message: "The map service is temporarily unavailable. Please try again."
-    });
-  }
+  const agencies = data.elements
+    .map((element) => {
+      const tags = element.tags || {};
+      const shopLat = element.lat ?? element.center?.lat;
+      const shopLng = element.lon ?? element.center?.lon;
 
-  const data = await response.json();
-  const elements = Array.isArray(data.elements) ? data.elements : [];
+      if (!Number.isFinite(shopLat) || !Number.isFinite(shopLng)) {
+        return null;
+      }
 
-  const toRadians = (degrees) => degrees * Math.PI / 180;
-  const distanceKm = (aLat, aLng, bLat, bLng) => {
-    const dLat = toRadians(bLat - aLat);
-    const dLng = toRadians(bLng - aLng);
-    const value =
-      Math.sin(dLat / 2) ** 2 +
-      Math.cos(toRadians(aLat)) *
-      Math.cos(toRadians(bLat)) *
-      Math.sin(dLng / 2) ** 2;
-    return 6371 * 2 * Math.atan2(Math.sqrt(value), Math.sqrt(1 - value));
-  };
+      const addressParts = [
+        tags["addr:housenumber"],
+        tags["addr:street"],
+        tags["addr:suburb"],
+        tags["addr:city"] || tags["addr:town"] || tags["addr:village"]
+      ].filter(Boolean);
 
-  const agencies = elements.map((element) => {
-    const tags = element.tags || {};
-    const shopLat = element.lat ?? element.center?.lat;
-    const shopLng = element.lon ?? element.center?.lon;
+      const acceptedMaterials = [
+        tags["recycling:accepted"],
+        tags.recycling,
+        tags.material
+      ].filter(Boolean);
 
-    if (!Number.isFinite(shopLat) || !Number.isFinite(shopLng)) return null;
-
-    const addressParts = [
-      tags["addr:housenumber"],
-      tags["addr:street"],
-      tags["addr:suburb"],
-      tags["addr:city"] || tags["addr:town"] || tags["addr:village"]
-    ].filter(Boolean);
-
-    const acceptedMaterials = [
-      tags["recycling:accepted"],
-      tags.recycling,
-      tags.material
-    ].filter(Boolean);
-
-    return {
-      _id: `osm-${element.type}-${element.id}`,
-      name: tags.name || tags.brand || "Recycling / Scrap Collection Point",
-      address: addressParts.join(", ") || tags["addr:full"] || "",
-      phone: tags.phone || tags["contact:phone"] || "",
-      acceptedMaterials,
-      buyingPriceNote: "",
-      openingHours: tags.opening_hours || "",
-      verified: false,
-      source: "OpenStreetMap",
-      location: {
-        type: "Point",
-        coordinates: [shopLng, shopLat]
-      },
-      latitude: shopLat,
-      longitude: shopLng,
-      distanceKm: Number(distanceKm(lat, lng, shopLat, shopLng).toFixed(2))
-    };
-  }).filter(Boolean).sort((a, b) => a.distanceKm - b.distanceKm);
+      return {
+        _id: `osm-${element.type}-${element.id}`,
+        name: tags.name || tags.brand || "Recycling / Scrap Collection Point",
+        address: addressParts.join(", ") || tags["addr:full"] || "",
+        phone: tags.phone || tags["contact:phone"] || "",
+        acceptedMaterials,
+        buyingPriceNote: "",
+        openingHours: tags.opening_hours || "",
+        verified: false,
+        source: "OpenStreetMap",
+        location: {
+          type: "Point",
+          coordinates: [shopLng, shopLat]
+        },
+        latitude: shopLat,
+        longitude: shopLng,
+        distanceKm: Number(haversineKm(lat, lng, shopLat, shopLng).toFixed(2))
+      };
+    })
+    .filter(Boolean)
+    .sort((a, b) => a.distanceKm - b.distanceKm);
 
   return res.json({ agencies });
 }));
